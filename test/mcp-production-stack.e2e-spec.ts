@@ -149,11 +149,21 @@ describe('MCP behind the production middleware stack (e2e)', () => {
       'footer',
       'header',
       'id',
+      'mediaUrl',
       'name',
       'sessionId',
+      'type',
       'updatedAt',
     ]);
-    expect(created).toMatchObject({ sessionId, name: 'welcome', body: 'Hi {{name}}', header: 'Shop', footer: null });
+    expect(created).toMatchObject({
+      sessionId,
+      name: 'welcome',
+      body: 'Hi {{name}}',
+      header: 'Shop',
+      footer: null,
+      mediaUrl: null,
+      type: 'text',
+    });
     const templateId = created.id as string;
 
     // The reads answer inside the untrusted-data envelope: an agent on a write mount can store this text.
