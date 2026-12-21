@@ -1338,18 +1338,18 @@ jobs:
 
   deploy-contabo:
     name: Deploy OpenWA to Contabo
-    needs: [docker, promote, release]
+    needs: [promote, release]
     if: github.repository == 'youssefsaoubou/OpenWA' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.OPENWA_AUTO_DEPLOY == 'true' && needs.promote.outputs.latest == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: openwa-production
     permissions: {}
     steps:
-      - name: Deploy the tested digest over pinned SSH
+      - name: Rebuild the tested release over pinned SSH
         shell: bash
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-          DIGEST: ${{ needs.docker.outputs.digest }}
+          RELEASE_SHA: ${{ github.sha }}
           DEPLOY_HOST: ${{ vars.OPENWA_DEPLOY_HOST }}
           DEPLOY_USER: ${{ vars.OPENWA_DEPLOY_USER }}
           DEPLOY_PORT: ${{ vars.OPENWA_DEPLOY_PORT }}
@@ -1358,7 +1358,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Only stable version tags deploy.'; exit 1; }
-          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'Invalid release digest.'; exit 1; }
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid release commit.'; exit 1; }
           port=${DEPLOY_PORT:-22}
           [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ && "$port" =~ ^[0-9]{1,5}$ && -n "$DEPLOY_KEY" && -n "$KNOWN_HOSTS" ]] || { echo 'Incomplete deployment settings.'; exit 1; }
           umask 077
@@ -1366,7 +1366,7 @@ jobs:
           trap 'rm -rf -- "$dir"' EXIT
           printf '%s\n' "$DEPLOY_KEY" >"$dir/key"
           printf '%s\n' "$KNOWN_HOSTS" >"$dir/known_hosts"
-          printf 'ghcr.io/youssefsaoubou/openwa@%s\n' "$DIGEST" |
+          printf '%s %s\n' "$RELEASE_TAG" "$RELEASE_SHA" |
             ssh -T -i "$dir/key" -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes \
               -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$dir/known_hosts" \
               -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
