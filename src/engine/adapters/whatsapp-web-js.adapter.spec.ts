@@ -1054,6 +1054,7 @@ describe('WhatsAppWebJsAdapter.getChatHistory enrichment (parity with the live p
       hasMedia: false,
       hasQuotedMsg: true,
       getQuotedMessage: jest.fn().mockResolvedValue({ id: { _serialized: 'Q1' }, body: 'earlier' }),
+      mentionedIds: [{ server: 'lid', user: '222', _serialized: '222@lid' }],
     };
     const chat = { fetchMessages: jest.fn().mockResolvedValue([locMsg, replyMsg]) };
     const client = { getChatById: jest.fn().mockResolvedValue(chat) };
@@ -1068,6 +1069,7 @@ describe('WhatsAppWebJsAdapter.getChatHistory enrichment (parity with the live p
       url: undefined,
     });
     expect(out[1].quotedMessage).toEqual({ id: 'Q1', body: 'earlier' });
+    expect(out[1].mentionedIds).toEqual(['222@lid']);
   });
 
   it('derives chatId/isGroup/isStatusBroadcast/kind from the REQUESTED chatId, not from `fromMe ? to : from` (participant-authored status)', async () => {
@@ -1095,6 +1097,40 @@ describe('WhatsAppWebJsAdapter.getChatHistory enrichment (parity with the live p
     expect(out[0].isStatusBroadcast).toBe(true);
     expect(out[0].isGroup).toBe(false);
     expect(out[0].kind).toBe('status');
+  });
+
+  it('leaves the copy of a status video out, and names the original of a copy in a chat', async () => {
+    const video = (id: string, over: Record<string, unknown> = {}) => ({
+      id: { _serialized: id },
+      from: '6281200000001@c.us',
+      to: '6281200000002@c.us',
+      body: '',
+      type: 'video',
+      timestamp: 300,
+      fromMe: false,
+      hasMedia: true,
+      hasQuotedMsg: false,
+      getContact: jest.fn().mockResolvedValue(null),
+      _data: { size: 3, mimetype: 'video/mp4', ...over },
+      ...onPage(jest.fn().mockResolvedValue({ mimetype: 'video/mp4', data: 'AAAA' })),
+    });
+    const copy = () =>
+      video('COPY', { associationType: 'HEVC_VIDEO_DUAL_UPLOAD', parentMsgKey: { _serialized: 'VIDEO' } });
+    const read = (chatId: string, ...messages: unknown[]) => {
+      const chat = { fetchMessages: jest.fn().mockResolvedValue(messages) };
+      return readyAdapter({ getChatById: jest.fn().mockResolvedValue(chat) }).getChatHistory(chatId, 50, true);
+    };
+
+    const story = copy();
+    expect((await read('status@broadcast', video('VIDEO'), story)).map(m => m.id)).toEqual(['VIDEO']);
+    expect(story.downloadMedia).not.toHaveBeenCalled();
+    expect(story.getContact).not.toHaveBeenCalled();
+
+    const inChat = await read('6281200000001@c.us', video('VIDEO'), copy());
+    expect(inChat.map(m => [m.id, m.hdCopyOf])).toEqual([
+      ['VIDEO', undefined],
+      ['COPY', 'VIDEO'],
+    ]);
   });
 
   it('derives chatId-derived fields for a group chat from the requested chatId', async () => {
@@ -4017,6 +4053,22 @@ describe('WhatsAppWebJsAdapter status methods', () => {
     expect(result[1].type).toBe('text');
   });
 
+  it.each([
+    ['image', 'image'],
+    ['video', 'video'],
+    ['ptv', 'video'], // a round video note
+    ['ptt', 'voice'],
+    ['audio', 'text'], // no kind of its own in a status
+  ])('getContactStatuses reports a %s story as %s', async (raw, type) => {
+    const story = {
+      ...storyBroadcast,
+      msgs: [{ id: { _serialized: 'ST9' }, type: raw, body: 'x', timestamp: 1700000022 }],
+    };
+    const getBroadcasts = jest.fn().mockResolvedValue([story]);
+    const result = await readyAdapter({ sendMessage: jest.fn(), getBroadcasts }).getContactStatuses();
+    expect(result.map(status => status.type)).toEqual([type]);
+  });
+
   it('getContactStatus reads one contact stories via getBroadcastById mapped to Status[]', async () => {
     const getBroadcastById = jest.fn().mockResolvedValue(storyBroadcast);
     const result = await readyAdapter({ sendMessage: jest.fn(), getBroadcastById }).getContactStatus('628111@c.us');
@@ -5663,7 +5715,7 @@ describe('WhatsAppWebJsAdapter call event + rejectCall', () => {
     malformed => {
       const { onCall, client } = wireCallHandler();
 
-      client.emit('call', malformed === null ? null : liveCall(malformed as Record<string, unknown>));
+      client.emit('call', malformed === null ? null : liveCall(malformed));
       expect(onCall).not.toHaveBeenCalled();
 
       // Nothing cached: a well-formed call with the same id is still announced.
