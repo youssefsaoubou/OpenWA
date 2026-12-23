@@ -225,8 +225,8 @@ function migrationNames(): string[] {
   );
 }
 
-function hazardChangeCells(guide: string): string[] {
-  const table = between(guide, '### Known Upgrade Hazards', '## 14.6');
+function hazardChangeCells(guide: string, end = '## 14.6'): string[] {
+  const table = between(guide, '### Known Upgrade Hazards', end);
   return table
     .split('\n')
     .filter(line => /^\|\s*`[^`]+`\s*\|/.test(line))
@@ -698,15 +698,18 @@ describe('governance docs match the repository', () => {
     expect(section).toMatch(/WhatsApp LLC/);
   });
 
-  it('documents every database migration since 0.37.0 in the docs/14 hazards table', () => {
+  it('documents every database migration since 0.37.0 in the upstream or fork hazards table', () => {
     const allMigrations = migrationNames();
     const checkedMigrations = allMigrations.filter(name => !SHIPPED_WITHOUT_A_NOTE.has(name));
-    const changeCells = hazardChangeCells(read('docs/14-migration-guide.md'));
+    const upstreamChangeCells = hazardChangeCells(read('docs/14-migration-guide.md'));
+    const forkChangeCells = hazardChangeCells(read('docs/fork-migration-notes.md'), '## Maintenance');
+    const changeCells = [...upstreamChangeCells, ...forkChangeCells];
 
     // Vacuity guards: both inputs must parse real entries before checking the difference.
     expect(allMigrations.length).toBeGreaterThanOrEqual(66);
     expect(checkedMigrations.length).toBeGreaterThanOrEqual(5);
-    expect(changeCells.length).toBeGreaterThan(10);
+    expect(upstreamChangeCells.length).toBeGreaterThan(10);
+    expect(forkChangeCells.length).toBeGreaterThan(0);
 
     const missing = checkedMigrations.filter(name => !changeCells.some(cell => new RegExp(`\\b${name}\\b`).test(cell)));
     expect(missing).toEqual([]);
