@@ -176,6 +176,8 @@ export interface BaileysEventsHost {
    * is arriving; false for anything the session did not send (see OwnSendRegistry).
    */
   consumeOwnSend(id: string | null | undefined): boolean;
+  /** Whether `id` is that of a change this session sent (see newChangeId in BaileysMessagingHost), not of a message. */
+  isOwnChange?(id: string | null | undefined): boolean;
   /** Delete a stored message while `shouldRemove` accepts the copy held then; undefined without a store. */
   removeStoredMessage(messageId: string, shouldRemove: (stored: WAMessage) => boolean): Promise<void> | undefined;
   /** A message this session already delivered or sent, from the persistent store; undefined without a store. */
@@ -239,6 +241,8 @@ export interface BaileysEventsHost {
   peekGroupMembers?(groupId: string): GroupMember[] | null;
   /** The phone user part the session knows for a lid, or null; no network read. */
   resolvePhone?(jid: string): string | null;
+  /** The same from pairs WhatsApp reported alone, without the numbers that were only looked up. */
+  resolveConfirmedPhone?(jid: string): string | null;
   /** The lid jid the session knows for a phone jid or lid, or null; no network read. */
   lidOf?(jid: string): string | null;
   /** The currently-registered onGroupEvent callback, if any (assigned at initialize()). */

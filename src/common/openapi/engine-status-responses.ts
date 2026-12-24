@@ -124,17 +124,28 @@ const SEND_REFUSAL_503 =
  */
 export const SEND_503 = `${RECIPIENT_LOOKUP_503} ${SEND_REFUSAL_503}`;
 
-/** A channel message edit or deletion on Baileys, which waits for WhatsApp's acknowledgement (mapChannelChangeFailure). */
+/**
+ * An edit, a deletion for everyone, a reaction and a pin are messages of their own on Baileys, and the route waits for
+ * WhatsApp to accept them (`acceptedByWhatsApp`). That adds these to the answers of a send.
+ */
+export const MESSAGE_CHANGE_409 =
+  `${ENGINE_NOT_READY_409} On Baileys, also when the connection was replaced or stopped before WhatsApp confirmed the ` +
+  'change, which may have been applied.';
+export const MESSAGE_CHANGE_503 =
+  `${SEND_503} On Baileys, also when WhatsApp answers the change itself with a rate limit, a timeout or a server error ` +
+  '(code 429, 408 or 5xx), or does not confirm it within 30 seconds (it may have been applied, and repeating it is safe).';
+
+/** A channel message edit, deletion or reaction on Baileys, which waits for WhatsApp's acknowledgement (mapChannelChangeFailure). */
 export const CHANNEL_CHANGE_503 =
   "On Baileys, a channel message change waits for WhatsApp's acknowledgement and also answers 503 when none " +
-  'arrives within a minute (the change may have been applied) or while an earlier change of that message still ' +
-  'awaits one, up to two minutes after it was sent (nothing was sent).';
+  'arrives within a minute (the change may have been applied) or, for an edit or a deletion, while an earlier change ' +
+  'of that message still awaits one, up to two minutes after it was sent (nothing was sent).';
 
-/** A channel message deletion on Baileys, which also needs the post's server id (mapChannelChangeFailure). */
-export const CHANNEL_DELETE_503 =
-  `${CHANNEL_CHANGE_503} A deletion also answers 503 when the gateway does not hold the post's server id, which ` +
-  'WhatsApp gives with its acknowledgement of the post and a delete needs (nothing was sent): retry shortly after the ' +
-  'post. A post made before the gateway kept the id cannot be deleted through the API.';
+/** A channel message deletion or reaction on Baileys, which also needs the post's server id (mapChannelChangeFailure). */
+export const CHANNEL_POST_ID_503 =
+  `${CHANNEL_CHANGE_503} A deletion or a reaction also answers 503 when the gateway does not hold the post's server ` +
+  'id, which WhatsApp gives with its acknowledgement of the post and both need (nothing was sent): retry shortly after ' +
+  'the post. A post made before the gateway kept the id cannot be deleted or reacted to through the API.';
 
 /**
  * The same refusals on a Baileys status post. It has no recipient to look up,
@@ -146,6 +157,17 @@ export const STATUS_POST_503 =
   'outcome is not proven, so the post may have been published, and a keyed post keeps its `Idempotency-Key` taken). ' +
   'The post also answers 503 when the connection closes before it is written (nothing was posted, and a keyed post ' +
   'frees its `Idempotency-Key`).';
+
+/** `EngineNotSupportedError` (501) on a status post that names recipients on whatsapp-web.js. */
+export const STATUS_RECIPIENTS_501 =
+  'On whatsapp-web.js, the request carries `recipients`. That engine cannot limit a status to a list of people and ' +
+  'would post it to the whole status-privacy audience of the account, so it posts nothing: leave `recipients` out ' +
+  'there. A keyed post frees its `Idempotency-Key`.';
+
+/** The name whatsapp-web.js puts into an `ENGINE_PAGE_ERROR` when WhatsApp Web reports that a status post failed. */
+export const STATUS_POST_500 =
+  'On whatsapp-web.js, `ENGINE_PAGE_ERROR` with the name `StatusNotPosted` when WhatsApp Web reports that the post ' +
+  'failed (`ERROR_NETWORK`, `ERROR_UPLOAD` or `ERROR_UNKNOWN`).';
 
 /**
  * ENGINE_NOT_READY_409 on a status post, which has no recipient, so the send wording of

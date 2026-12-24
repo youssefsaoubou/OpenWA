@@ -29,6 +29,7 @@ function pngWithDeclaredDimensions(width: number, height: number): Buffer {
 type FakeSock = {
   onWhatsApp: jest.Mock;
   sendMessage: jest.Mock;
+  waitForMessage: jest.Mock;
   waUploadToServer: jest.Mock;
   end: jest.Mock;
 };
@@ -40,6 +41,8 @@ function makeFakeSock(): FakeSock {
       Promise.resolve([{ jid: jid.includes('@') ? jid : `${jid}@s.whatsapp.net`, exists: true }]),
     ),
     sendMessage: jest.fn(() => Promise.resolve({ key: { id: `MSG-${seq++}` }, messageTimestamp: 1_700_000_000 })),
+    // WhatsApp accepts every change unless a test answers otherwise.
+    waitForMessage: jest.fn().mockResolvedValue({ tag: 'ack', attrs: { class: 'message' } }),
     waUploadToServer: jest.fn(),
     end: jest.fn(),
   };
@@ -62,6 +65,8 @@ function makeHost(getSock: () => FakeSock | null): BaileysMessagingHost {
     recordMessage: () => undefined,
     recordMessageEdit: () => undefined,
     rememberOwnSend: () => undefined,
+    newChangeId: () => Promise.resolve('3EB0CHANGE'),
+    announceOwnChange: () => undefined,
     getStoredMessage: () => undefined,
     updateStoredMessage: () => undefined,
     wasDeletedForEveryone: () => false,
@@ -592,7 +597,7 @@ describe('BaileysMessaging.deleteMessage groupMetadata error mapping', () => {
   const memberMsg: WAMessage = {
     key: { id: 'TARGET', remoteJid: GROUP, fromMe: false, participant: '628111@s.whatsapp.net' },
     message: { conversation: 'hi' },
-    messageTimestamp: 1_700_000_007,
+    messageTimestamp: Math.floor(Date.now() / 1000),
   };
 
   function setup(groupMetadata: jest.Mock, opts: { ready?: () => boolean; activeSock?: () => unknown } = {}) {
@@ -652,7 +657,7 @@ describe('BaileysMessaging.deleteMessage groupMetadata error mapping', () => {
 
     expect(sock.sendMessage).not.toHaveBeenCalled();
     expect(sock.chatModify).toHaveBeenCalledWith(
-      { deleteForMe: { deleteMedia: true, key: memberMsg.key, timestamp: 1_700_000_007 } },
+      { deleteForMe: { deleteMedia: true, key: memberMsg.key, timestamp: memberMsg.messageTimestamp } },
       GROUP,
     );
   });
@@ -701,7 +706,7 @@ describe('BaileysMessaging.changeStored accountClears unlink fence', () => {
   const ownMsg: WAMessage = {
     key: { id: 'OWN1', remoteJid: '628111@s.whatsapp.net', fromMe: true },
     message: { conversation: 'hello' },
-    messageTimestamp: 1_700_000_000,
+    messageTimestamp: Math.floor(Date.now() / 1000),
   };
 
   it('keeps a failed stored-copy change while accountClears is unchanged, and drops it if an unlink lands mid-update', async () => {
@@ -919,6 +924,30 @@ describe('BaileysMessaging.forwardMessage strips messageContextInfo', () => {
     expect('messageContextInfo' in leaf).toBe(false);
     expect(leaf.stickerMessage).toEqual({ mimetype: 'image/webp' });
     expect(stored.message?.audioStickerMessage?.message?.messageContextInfo).toBeDefined();
+  });
+
+  it.each([
+    ['this version cannot read', { messageContextInfo: { messageSecret: Buffer.alloc(32, 3) } }],
+    [
+      'this version cannot read, in a disappearing chat',
+      { ephemeralMessage: { message: { messageContextInfo: { messageSecret: Buffer.alloc(32, 3) } } } },
+    ],
+    ['an earlier version stored for a group call', { call: { callKey: Buffer.from('CALL1') } }],
+  ])('refuses to forward a message %s, which holds nothing to send', async (_what, message) => {
+    const sock = makeFakeSock();
+    const stored = { key: { remoteJid: '628111@s.whatsapp.net', fromMe: false, id: 'EMPTY-1' }, message };
+    const normalizeMessageContent = (content: WAMessage['message']) => content?.ephemeralMessage?.message ?? content;
+    const messaging = new BaileysMessaging({
+      ...makeHost(() => sock),
+      loadLib: () => Promise.resolve({ normalizeMessageContent } as never),
+      getStoredMessage: () => Promise.resolve(stored as unknown as WAMessage),
+    });
+
+    const refused = await messaging.forwardMessage('628111@c.us', '628222@c.us', 'EMPTY-1').catch((e: unknown) => e);
+
+    expect(refused).toBeInstanceOf(BadRequestException);
+    expect(provesNothingSent(refused)).toBe(true);
+    expect(sock.sendMessage).not.toHaveBeenCalled();
   });
 
   it('strips senderKeyDistributionMessage and other protocol noise keys for conversation and non-conversation messages without mutating stored copies', async () => {

@@ -240,9 +240,7 @@ class SuccessResult(TypedDict, total=False):
 class ParticipantResult(TypedDict):
     """One entry per requested participant, in the order they were requested.
 
-    ``success`` is true only when the engine confirmed the change for this participant. Engines that
-    confirm the batch rather than each member report one success entry per requested id, so a true
-    here does not always mean the engine spoke about that participant individually.
+    ``success`` is true only when the engine confirmed the change for this participant.
     """
 
     id: str
@@ -783,6 +781,8 @@ ChatHistoryMessage = TypedDict(
         "ephemeralDuration": NotRequired[int],
         "isForwarded": NotRequired[bool],
         "forwardingScore": NotRequired[int],
+        # On a copy sent beside a photo or video (in HD, for instance): the id of the message it copies.
+        "hdCopyOf": NotRequired[str],
         "author": NotRequired[Jid],
         "mentionedIds": NotRequired[list[str]],
         "call": NotRequired[MessageCall],
@@ -887,6 +887,9 @@ class BulkMessageResponse(TypedDict):
 class BatchError(TypedDict):
     code: str
     message: str
+    # With SEND_PACING_LIMITED: the rule that refused, and the seconds to wait from then on.
+    reason: NotRequired[str]
+    retryAfterSeconds: NotRequired[int]
 
 
 class BatchMessageResult(TypedDict):
@@ -1403,7 +1406,7 @@ class ClickButtonRequest(TypedDict):
 
 
 class StarMessageRequest(TypedDict):
-    """Star or unstar a message. Best-effort on whatsapp-web.js."""
+    """Star or unstar a message. whatsapp-web.js answers 403 for one it will not star."""
 
     chatId: str
     messageId: str

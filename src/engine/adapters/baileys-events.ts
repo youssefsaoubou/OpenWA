@@ -3,9 +3,10 @@ import type * as BaileysLib from '@whiskeysockets/baileys';
 import type { WACallEvent, WAMessage, WAMessageKey } from '@whiskeysockets/baileys';
 import type { InboundTicket, IncomingMessage } from '../interfaces/whatsapp-engine.interface';
 import {
-  BAILEYS_NON_CONTENT_TYPES,
   baileysChatJid,
   contentTypeOf,
+  hasNoContentOfItsOwn,
+  isDroppedStatus,
   isNoiseOnly,
   isNonContent,
   mapBaileysStatus,
@@ -348,7 +349,8 @@ export class BaileysEvents {
       const status = mapBaileysStatus(u.update?.status);
       // An ack is a receipt of a message the account sent. Baileys also raises a status update, keyed
       // fromMe: false, when another device of the account reads a message it received (read-self).
-      if (status && u.key?.id && u.key.fromMe !== false) {
+      // One for a change this session made names the change, an id no client was given: the route said what became of it.
+      if (status && u.key?.id && u.key.fromMe !== false && !this.host.isOwnChange?.(u.key.id)) {
         // Canonicalize the update's chat exactly as the inbound mapper does, so an ack's chatId
         // matches the chatId of the message events it accompanies.
         const chatId = u.key.remoteJid ? this.host.toNeutralJid(u.key.remoteJid) : undefined;
@@ -623,7 +625,7 @@ export class BaileysEvents {
       }
 
       // --- a vote, a pin, an album header and the like: don't emit onMessage ---
-      if (contentType && BAILEYS_NON_CONTENT_TYPES.has(contentType)) {
+      if (hasNoContentOfItsOwn(normalizedRoot, contentType)) {
         if (contentType === 'pollUpdateMessage') {
           const pollId = normalizedRoot?.pollUpdateMessage?.pollCreationMessageKey?.id;
           await this.prepareMessageChange(pollId, stepOpts, async () => {
@@ -677,16 +679,23 @@ export class BaileysEvents {
         return;
       }
       if (opts.generation !== this.guard.getStoredWriteGeneration()) return;
-      // The account's own status post reaches the projector and is dropped there: skipping media download
-      // avoids fetching a full-size story nobody consumes while still recording the message for dedup.
-      const ownStatusPost = msg.key.fromMe === true && remoteJid === 'status@broadcast';
+      // Such a status post reaches the projector and is dropped there: skipping media download avoids
+      // fetching a full-size story nobody consumes while still recording the message for dedup.
       const incoming = await this.mapMessage(msg, contentType, {
-        skipMediaDownload: opts.skipMedia || ownStatusPost,
+        skipMediaDownload: opts.skipMedia || isDroppedStatus(msg),
         ticket: opts.ticket,
         yieldSlot: opts.yieldSlot,
         isFenced: () => opts.generation !== this.guard.getStoredWriteGeneration(),
       });
       if (opts.generation !== this.guard.getStoredWriteGeneration()) return;
+      if (incoming.type === 'unknown') {
+        this.host.logger.debug('Keeping a message of a kind the gateway does not map', {
+          action: 'baileys_keep_unmapped',
+          msgId: storedId,
+          remoteJid,
+          keys: Object.keys(normalizedRoot ?? {}),
+        });
+      }
       // Stored before it is announced: a message deleted for everyone or edited while it was being
       // processed is stored as the change leaves it, and a delete wins over an edit.
       const deleted = storedId !== null && this.guard.wasDeletedForEveryone(storedId);

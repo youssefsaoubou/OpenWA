@@ -6,8 +6,11 @@ import {
 } from '../interfaces/whatsapp-engine.interface';
 import { type createLogger } from '../../common/services/logger.service';
 import { EngineNotReadyError } from '../../common/errors/engine-not-ready.error';
+import { EngineNotSentError } from '../../common/errors/engine-not-sent.error';
 import { EnginePageReloadingError } from '../../common/errors/engine-page-reloading.error';
+import { EngineThrottledError } from '../../common/errors/engine-throttled.error';
 import { EngineTransportError } from '../../common/errors/engine-transport.error';
+import { KeyedMutationQueue } from '../../common/utils/keyed-mutation-queue';
 import { type WhatsAppWebJsConfig } from './whatsapp-web-js.adapter';
 import { isNavigationError, isProtocolTimeout, toCapturedPageError } from './wwebjs-lifecycle';
 
@@ -60,6 +63,37 @@ export function requireClient(host: WwebjsEngineHost): Client {
   const client = host.getClient() as Client | null | undefined;
   if (!client) throw new EngineNotReadyError();
   return client;
+}
+
+/**
+ * What the adapter keeps about the edits it sends. WhatsApp Web changes its own copy of a message before it sends the
+ * edit, and whatsapp-web.js raises `message_edit` from that change, so the listener keeps the announcement in `sending`
+ * while the page sends the edit, and `editMessage` delivers it unless the page says the edit was not sent. The page
+ * does not tell whose edit an event is: `turns` lets one edit of a message id run at a time, and an edit of the same
+ * message made elsewhere meanwhile is taken for the adapter's own. An event the page raises only after the call
+ * returned is not kept.
+ */
+export interface OwnEdits {
+  /** The announcements raised while the page sends an edit of the message, by message id. */
+  sending: Map<string, (() => void)[]>;
+  /**
+   * The announcement of the text the page shows for an edit it did not send, by message id. The page keeps that text,
+   * so sending it again raises no event: an edit the page then reports sent, with no event of its own, delivers
+   * this one.
+   */
+  unsent: Map<string, () => void>;
+  turns: KeyedMutationQueue;
+}
+
+/** How many unsent edits are remembered: each is one closure over an announcement, and one that fails is rare. */
+export const MAX_UNSENT_EDITS_KEPT = 1000;
+
+const ownEditsOf = new WeakMap<WwebjsEngineHost, OwnEdits>();
+
+export function ownEdits(host: WwebjsEngineHost): OwnEdits {
+  let own = ownEditsOf.get(host);
+  if (!own) ownEditsOf.set(host, (own = { sending: new Map(), unsent: new Map(), turns: new KeyedMutationQueue() }));
+  return own;
 }
 
 /** The page navigations stamped so far, read where a page call starts and handed to {@link rethrowIfNavigation}. */
@@ -145,6 +179,33 @@ export async function withPageWrite<T>(host: WwebjsEngineHost, context: string, 
   } catch (error) {
     if (isProtocolTimeout(error)) {
       throw new EngineTransportError(`WhatsApp Web did not answer in time during ${context}`);
+    }
+    throw error;
+  }
+}
+
+/**
+ * {@link withPageWrite} for a read that runs before any write is sent: a dead page or a protocol
+ * timeout still answers 503, as {@link EngineNotSentError}, proving nothing reached WhatsApp so
+ * paced callers can refund their reachout budget.
+ */
+export async function readBeforeWrite<T>(host: WwebjsEngineHost, context: string, op: () => Promise<T>): Promise<T> {
+  try {
+    return await withPageWrite(host, context, op);
+  } catch (error) {
+    if (
+      error instanceof EngineTransportError &&
+      !(error instanceof EngineThrottledError) &&
+      !(error instanceof EngineNotSentError)
+    ) {
+      const wrapped = new EngineNotSentError(error.message);
+      Object.defineProperty(wrapped, 'cause', {
+        value: error,
+        writable: true,
+        configurable: true,
+        enumerable: false,
+      });
+      throw wrapped;
     }
     throw error;
   }

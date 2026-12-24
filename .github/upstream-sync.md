@@ -8,6 +8,8 @@ Use **Create a merge commit**. For optional scheduled auto-merge, first require 
 
 ## Resolving conflicts
 
+Document fork-specific database changes in [fork migration notes](../docs/fork-migration-notes.md), not in the upstream-maintained migration guide.
+
 The failed run summary lists conflicting files and the upstream SHA. In a separate development clone of the fork, with a clean working tree:
 
 ```bash

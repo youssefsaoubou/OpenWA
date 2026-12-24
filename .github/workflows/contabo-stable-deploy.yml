@@ -1,0 +1,83 @@
+name: Contabo stable deployment
+
+on:
+  workflow_run:
+    workflows: [CI, CodeQL, SDK CI]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '43 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Select and validate the stable candidate without SSH
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contabo-stable-deploy
+  cancel-in-progress: false
+
+jobs:
+  select:
+    name: Select a tested stable fork revision
+    if: github.repository == 'youssefsaoubou/OpenWA' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)) && (vars.OPENWA_AUTO_DEPLOY == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.select.outputs.tag }}
+      sha: ${{ steps.select.outputs.sha }}
+      release_sha: ${{ steps.select.outputs.release_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select stable revision (read only)
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/select-contabo-stable.sh
+
+  deploy:
+    name: Rebuild stable OpenWA on Contabo
+    needs: select
+    if: github.repository == 'youssefsaoubou/OpenWA' && vars.OPENWA_AUTO_DEPLOY == 'true' && needs.select.outputs.sha != '' && (github.event_name != 'workflow_dispatch' || inputs.dry_run == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: openwa-production
+    permissions: {}
+    steps:
+      - name: Rebuild exact stable commit over pinned SSH
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.select.outputs.tag }}
+          RELEASE_SHA: ${{ needs.select.outputs.sha }}
+          UPSTREAM_SHA: ${{ needs.select.outputs.release_sha }}
+          DEPLOY_HOST: ${{ vars.OPENWA_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.OPENWA_DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.OPENWA_DEPLOY_PORT }}
+          DEPLOY_KEY: ${{ secrets.OPENWA_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.OPENWA_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ && "$UPSTREAM_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid stable revision.'; exit 1; }
+          port=${DEPLOY_PORT:-22}
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ && "$port" =~ ^[0-9]{1,5}$ && -n "$DEPLOY_KEY" && -n "$KNOWN_HOSTS" ]] || { echo 'Incomplete deployment settings.'; exit 1; }
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" >"$dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" >"$dir/known_hosts"
+          printf '%s %s %s\n' "$RELEASE_TAG" "$RELEASE_SHA" "$UPSTREAM_SHA" |
+            ssh -T -i "$dir/key" -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$dir/known_hosts" \
+              -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+              "$DEPLOY_USER@$DEPLOY_HOST"

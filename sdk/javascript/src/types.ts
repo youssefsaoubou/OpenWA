@@ -96,11 +96,7 @@ export interface SuccessResult {
 export interface ParticipantResult {
   /** Neutral participant id the outcome belongs to. */
   id: string;
-  /**
-   * True only when the engine confirmed the change for this participant. Engines that confirm the
-   * batch rather than each member report one success entry per requested id, so `true` does not
-   * always mean the engine spoke about that participant individually.
-   */
+  /** True only when the engine confirmed the change for this participant. */
   success: boolean;
   /** The engine's own status code, when it gave one. */
   status?: number;
@@ -408,8 +404,8 @@ export interface SendMediaRequest {
   base64?: string;
   mimetype?: string;
   /**
-   * Shown only on document sends; defaults to `file` when omitted (whatsapp-web.js first tries the URL basename).
-   * Max 255 chars.
+   * Shown only on document sends. When omitted, a document sent by URL is named after the last part of the URL
+   * path, any other one `file`. Max 255 chars.
    */
   filename?: string;
   /** Max 1024 chars. */
@@ -732,6 +728,8 @@ export interface ChatHistoryMessage {
   isForwarded?: boolean;
   /** How many times the message has been forwarded. Set with `isForwarded`. */
   forwardingScore?: number;
+  /** On a copy sent beside a photo or video (in HD, for instance): the id of the message it copies. */
+  hdCopyOf?: string;
   /** For group messages, the participant who sent it (`from` is the group JID). */
   author?: Jid;
   mentionedIds?: Jid[];
@@ -873,7 +871,8 @@ export interface BatchMessageResult {
   status: BatchMessageStatus;
   messageId?: string;
   sentAt?: string;
-  error?: { code: string; message: string };
+  /** With `SEND_PACING_LIMITED`, `reason` is the rule that refused and `retryAfterSeconds` the wait from then on. */
+  error?: { code: string; message: string; reason?: string; retryAfterSeconds?: number };
 }
 
 /** Lifecycle of one recipient's send inside a batch — the `status` of {@link BatchMessageResult}. */

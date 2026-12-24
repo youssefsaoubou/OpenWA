@@ -249,6 +249,8 @@ describe('the chat and group lists read the page walk', () => {
     ['ptt', 'voice'],
     ['audio', 'audio'],
     ['document', 'document'],
+    ['ptv', 'video'],
+    ['biz_content_placeholder', 'masked'],
     ['interactive', 'unknown'],
   ])('reports %s without needing preview text', async (rawType, type) => {
     const { host } = makeHost([
@@ -655,6 +657,37 @@ describe('the chat and group lists read the page walk', () => {
         isAdmin: true,
         linkedParentJID: null,
       },
+    ]);
+  });
+
+  // Read on a linked account: WhatsApp Web keeps the chat of a group WhatsApp says no longer exists, with the roster
+  // it last had (`terminated`), and the roster of a community's own group names its admins, not its members.
+  it('getGroups leaves out a group that ended and keeps a community whose roster does not name the account', async () => {
+    const others = [
+      { id: { _serialized: '628111@c.us' }, isAdmin: true },
+      { id: { _serialized: '628222@c.us' }, isAdmin: false },
+    ];
+    const withAccount = [...others, { id: { _serialized: '628000@c.us' }, isAdmin: false }];
+    const model = (id: string, name: string, groupMetadata: Record<string, unknown>): Record<string, unknown> => ({
+      id: { _serialized: id },
+      formattedTitle: name,
+      isGroup: true,
+      groupMetadata,
+    });
+    const { host } = makeHost([
+      model('120390@g.us', 'Ended', { terminated: true, participants: withAccount }),
+      model('120391@g.us', 'Community', { isParentGroup: true, participants: others }),
+      model('120392@g.us', 'Community Left', { isParentGroup: true, participants: [] }),
+      model('120393@g.us', 'Community Ended', { isParentGroup: true, terminated: true, participants: others }),
+      model('120394@g.us', 'Left', { isParentGroup: false, terminated: false, participants: others }),
+      model('120395@g.us', 'Member', { isParentGroup: false, terminated: false, participants: withAccount }),
+    ]);
+
+    const groups = await new WwebjsGroups(host).getGroups();
+
+    expect(groups).toEqual([
+      { id: '120391@g.us', name: 'Community', participantsCount: 2, isAdmin: undefined, linkedParentJID: null },
+      { id: '120395@g.us', name: 'Member', participantsCount: 3, isAdmin: false, linkedParentJID: null },
     ]);
   });
 

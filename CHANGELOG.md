@@ -7,9 +7,262 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- On Baileys, an edit, a deletion for everyone, a reaction, a pin, the deletion of a status and a member label wait for
+  WhatsApp's answer, for up to 30 seconds. They answer `403` when WhatsApp refuses the change, and `503` when it
+  rate-limits it, fails or does not answer. They answered `200` as soon as the request was written. A client that gives
+  up after 30 seconds, as the SDKs do by default, never sees the `503` of an answer that did not come.
+- whatsapp-web.js: a new group lets every member send messages and edit its info, as on Baileys. The library asks
+  WhatsApp for the opposite, so in groups that earlier versions created only admins can do either, until
+  `PUT /groups/:groupId/settings` opens them.
+- whatsapp-web.js: a status post that carries `recipients` answers `501` and posts nothing. The list was ignored, and
+  the status went to the account's whole status-privacy audience. Leave `recipients` out on that engine.
+
+### Fixed
+
+- whatsapp-web.js: forwarding a message, creating a call link, changing the profile name and deleting a status no longer
+  answer `500` on the current WhatsApp Web build, which defines what they call only once a certain screen has loaded.
+  The gateway loads it first; a load that fails is a `503`, and a build without the function a `501`, with nothing sent.
+- whatsapp-web.js: the `statusId` that posting a status answers names that status, so deleting by it works. The ids that
+  earlier versions answered name none: deleting by one of those still answers `200` and deletes nothing.
+- whatsapp-web.js: deleting a status posted before the session was linked reaches the account's whole status audience,
+  as it is set at the deletion. It reached only the contacts who had viewed the status.
+- whatsapp-web.js: deleting a status answers `503` when WhatsApp Web reports that the deletion failed. It answered
+  `200`.
+- whatsapp-web.js: a status that WhatsApp Web could not post answers `500` with the name `StatusNotPosted`. It answered
+  `201`.
+- whatsapp-web.js: deleting or starring a message answers `403` when WhatsApp Web does not allow it, and `503` when it
+  failed. Both answered `200`.
+- whatsapp-web.js: several deletions, or several stars, sent to one chat together all take place. WhatsApp Web carried
+  out the first and dropped the others, and every one answered `200`.
+- whatsapp-web.js: an edit that WhatsApp Web could not send answers `503`, or `403` when the message had become too old.
+  It answered `200`.
+- whatsapp-web.js: such an edit is no longer stored, nor sent to webhooks and plugins, until a repeat of it is sent.
+- whatsapp-web.js: a forward that failed answers `500` with the name `ForwardFailed`, and the same `Idempotency-Key` can
+  be used again. It answered `201` with an empty `messageId`.
+- whatsapp-web.js: a text, a template or a poll that WhatsApp refuses in a channel answers `403`, and `503` after a rate
+  limit, a timeout or a server error. It answered `201`, with nothing published.
+- whatsapp-web.js: a reaction to a channel post and a vote in a channel poll answer `403` or `503` when they were not
+  sent. They answered `200`.
+- whatsapp-web.js: for a phone number the session has no chat with, such as one that is not on WhatsApp, the chat
+  history and the chat labels are empty and the message routes answer `404`. All of them answered `500`.
+- whatsapp-web.js: archiving, pinning and marking a chat unread answer once WhatsApp Web has stored the change. An
+  opposite change made right after it was dropped, and answered as done.
+- whatsapp-web.js: label changes made to one chat in quick succession no longer undo each other, and one that was not
+  stored answers `503`.
+- Leaving a group answers `403` when WhatsApp refuses it, and on whatsapp-web.js `503` after a rate limit or a server
+  error. It answered `200`.
+- whatsapp-web.js: creating a group answers `403` when WhatsApp refuses it and `503` when it rate-limits it, and the
+  same `Idempotency-Key` can be used again. Both answered `500` and kept the key.
+- On Baileys, `participantsCount` of a new group leaves out the participants that WhatsApp did not add.
+- whatsapp-web.js: removing, promoting and demoting members report what WhatsApp answered for each of them. One that it
+  refused was reported as done.
+- whatsapp-web.js: adding several members asks WhatsApp once for all of them. It asked for one at a time, and WhatsApp
+  refuses requests that closely follow each other, so only the first members were added. Join requests are answered in
+  one request too.
+- whatsapp-web.js: adding members answers `503` when WhatsApp rate-limits the request, and names the code of one that
+  WhatsApp refuses. Both answered `403`, with a `400` for each person.
+- whatsapp-web.js: an account that is not an admin can add members to a group that lets every member add. It was refused
+  with `403`.
+- whatsapp-web.js: a participant given as `<lid>@lid` goes into a new group by the phone number behind it. The LID was
+  sent as if it were the number. One whose number the session does not know, or whose number WhatsApp Web or WhatsApp
+  names another LID for, is left out of a new group, and is a `400` of their own in an add, which failed as a whole
+  with `500`.
+- On Baileys, a participant given as `<lid>@lid` is added, and goes into a new group, by the phone number WhatsApp
+  reported for it. WhatsApp refuses an add that names a LID alone, so nobody was added and the answer was `403`. One
+  whose number WhatsApp has not reported, or has reported for another LID too, is a `400` of their own in an add.
+- On Baileys, the results of a member change and of answered join requests name each person by the id the request gave.
+  They gave the LID WhatsApp uses for the person, and an empty `id` with a `403` for a number that is not on WhatsApp,
+  which is a `404` now.
+- An account that is not an admin and adds people to a group that approves who joins gets `200`, with a `421` for each
+  person WhatsApp made a join request for. On Baileys it got `403`, although the requests were made.
+- whatsapp-web.js: approving and rejecting join requests report every person, each with a `status`. A failure half way
+  hid the ones that had gone through.
+- On Baileys, approving and rejecting join requests answer a `404` for each person who has no request pending, and deal
+  with the others. WhatsApp can refuse the whole request for one such person, which was a `500`.
+- whatsapp-web.js: creating a channel answers `500` after a rate limit, a timeout or a server error, because the channel
+  may exist, and `403` when WhatsApp refuses it. The first could be a `403` and the second a `500`.
+- whatsapp-web.js: a channel that WhatsApp created without answering its invite link is reported as created. It was a
+  `500`.
+- whatsapp-web.js: a profile picture lookup that WhatsApp rate-limits or fails answers `503`. It answered `url: null`,
+  as for a contact without a picture.
+- On Baileys, a message change that WhatsApp refuses is no longer stored, nor sent to webhooks and plugins.
+- On Baileys, an edit of a forwarded message, or of one sent more than 20 minutes ago, answers `403`, as on
+  whatsapp-web.js. Recipients drop such an edit, so only the stored text changed.
+- On Baileys, a deletion for everyone of a message sent more than 2.5 days ago deletes it for this account alone, as on
+  whatsapp-web.js. Recipients ignore one that late.
+- On Baileys, marking a chat read with `messageIds` that are all the account's own messages answers `success: false`.
+  WhatsApp is told nothing about those.
+- whatsapp-web.js: the group list holds a community's own group, as on Baileys. It was left out unless the account
+  administers the community.
+- whatsapp-web.js: a group that no longer exists on WhatsApp is no longer listed.
+- whatsapp-web.js: `isReadOnly` of a group is `true` once the group no longer exists on WhatsApp or the account has
+  left it. It was `false` unless the group was announce-only.
+- Swagger "Try it out" fills in a request body that passes the route's validation. On many routes, such as the actions
+  on a message, `POST /sessions` and a status image, video or voice, the body was refused with `400`, or held the word
+  `string` as a value.
+- Swagger "Try it out" fills in one field on the routes that update a group's settings, a session's config, an
+  autoreply rule, a template or a plugin instance. The body held every field, so sending it as it stood rewrote the
+  whole record.
+
+### Documentation
+
+- `POST /calls/link`: the API schema and docs/06 name the `503` that Baileys answers when WhatsApp rate-limits the
+  request, and say that a start in the past or more than a year ahead gets no link and answers `403`.
+- whatsapp-web.js: the API schema and docs/06 say that a reply and a forward answer `503` when the lookup of the message
+  is not answered in time, and `PUT /profile/name` when the page dies during the change.
+- Pinning a message: the API schema, docs/06, docs/18 and the SDK comments say that a group may let only its admins pin.
+  They said that every group does.
+
+## [0.41.5] - 2026-12-23
+
+### Fixed
+
+- whatsapp-web.js: a business message that WhatsApp withholds from linked devices, such as a one-time passcode, arrives as
+  type `masked` with an empty body, as on Baileys. It was dropped.
+- whatsapp-web.js: a round video note arrives as type `video`, as on Baileys. It was `unknown`, and `text` in the status
+  feed.
+- whatsapp-web.js: an instant photo or video, which disappears within a day, arrives as type `image` or `video`. It was
+  `unknown`.
+- whatsapp-web.js: the answer to a native-flow prompt and the greeting of a Click-to-WhatsApp ad arrive as type `text`
+  instead of `unknown`. Rows earlier releases stored as `unknown` keep that type.
+- The answer to a business's request to call, which WhatsApp Web shows nowhere, is no longer delivered as a message. It
+  was a `text` on Baileys, and `unknown` on whatsapp-web.js when it carried a text.
+- whatsapp-web.js: `mentionedIds` in the chat history lists ids, as documented. It listed objects of the library.
+- whatsapp-web.js: the `businessOwnerJid` of a shared product ends in `@c.us`, as on Baileys and as documented. It ended
+  in `@s.whatsapp.net`.
+- Stopping a gateway with ten or more plugins enabled no longer logs a Node.js warning about a possible memory leak.
+  Nothing leaked.
+
+### Documentation
+
+- The `503` of a reaction to a channel post no longer names an earlier change of the post as a cause: only an edit or a
+  deletion waits for one.
+
+## [0.41.4] - 2026-12-23
+
+### Fixed
+
+- An ingress route with the `standard-webhooks` scheme accepts every signature of a list joined with a comma and a
+  space, as Supabase Auth sends it while its hook secret is rotated. The first one was refused with `401`.
+- Send pacing: a plugin's answer to someone who wrote first is no longer counted as a new conversation, nor refused by
+  `SEND_PACING_COLD_DAILY_CAP`, when it is sent before the message it answers is stored.
+- Baileys: a document sent by URL without a `filename` arrives under the name in the URL, as on whatsapp-web.js. It
+  arrived as `file`, without an extension, which is what every document sent by a plugin was called.
+- Plugins: `ctx.storage.get` and `ctx.storage.list` reject when the storage cannot be read, as `set` and `delete` do. They
+  answered "no value" and "no keys", so a plugin could write over data it had only failed to read.
+- whatsapp-web.js: a send whose session disconnected before its second attempt, for a contact WhatsApp moved to a
+  privacy id, answers that the message may or may not have been sent. It said only that the session is not connected, so
+  the dashboard did not advise to check the chat before sending it again.
+- Plugin config: two rows of a list with a secret column that are swapped and both edited in one save are saved without
+  their secrets, to be entered again, instead of with each other's. The form of the dashboard cannot reorder rows; an API
+  client or a plugin's own editor can.
+- Dashboard: a plugin whose settings title or description is not text no longer takes down the Plugins page when its
+  settings open, nor does a catalog entry whose translated name or description is not text. The text is left out.
+
+### Documentation
+
+- The API schema of the mark-read route says which message gets a receipt without `messageIds` after a restart: the
+  newest received one the gateway stored.
+- State that a document which arrives without a caption has its file name as `body` on whatsapp-web.js and an empty one on
+  Baileys.
+
+### Dependencies
+
+- Update `es-toolkit` to 1.53.1 in the dashboard, which fixes a code injection in its `template` function
+  ([GHSA-mc5p-3gj7-h877](https://github.com/advisories/GHSA-mc5p-3gj7-h877)), and `semver` to 6.3.2 in the build
+  tools. The dashboard does not use `template`, and the 0.41.3 image does not hold it.
+
+## [0.41.3] - 2026-12-23
+
 ### Added
 
-- Send pacing: opt-in quiet hours. `SEND_QUIET_HOURS` (e.g. `22-7`) with `SEND_QUIET_HOURS_TZ`, or a session's own `config.quietHours` (`false` opts out), refuses every send inside the window with `429 SEND_PACING_LIMITED` and `retryAfterSeconds` until it ends, independently of `SEND_PACING_ENABLED`. Thanks @7odaifa-ab.
+- Send pacing: opt-in quiet hours. `SEND_QUIET_HOURS` (e.g. `22-7`) with `SEND_QUIET_HOURS_TZ`, or a session's own `config.quietHours` (`false` opts out), refuses every send inside the window, and creating a group or adding participants to one, with `429 SEND_PACING_LIMITED` and `retryAfterSeconds` until it ends, independently of `SEND_PACING_ENABLED`. Thanks @7odaifa-ab.
+- Send pacing: a `429 SEND_PACING_LIMITED` names the rule that refused in `reason` (`daily_cap`, `cold_daily_cap`, `breaker_open` or `quiet_hours`), and a bulk message refused by pacing keeps `reason` and `retryAfterSeconds` in its result's `error`. The five SDKs expose `reason` on their API errors, and MCP tool errors carry it ([#2389](https://github.com/rmyndharis/OpenWA/issues/2389)). Thanks @7odaifa-ab.
+
+### Changed
+
+- On Baileys, a reaction to a channel post waits for WhatsApp's acknowledgement, and answers `403` when it is
+  refused and `503` when it is not confirmed.
+
+### Fixed
+
+- On Baileys, the catalog routes and `send-product` read the account's own catalog over the API WhatsApp Web uses
+  (`graph.facebook.com`): WhatsApp no longer answers the query they sent.
+- On Baileys, a scheduled message is reported with its content at its scheduled time, also after a restart, instead
+  of as an `unknown` message when it was scheduled.
+- On Baileys, spoiler, group mention, question, question reply and bot messages, animated stickers, channel posts that
+  were scheduled or show their admin, and polls of the newest kind, are reported as what they hold instead of as
+  `unknown`.
+- On Baileys, a group call is reported by `call.received` alone, no longer by an empty `unknown` message as well.
+- On Baileys, key traffic, a chat's sharing setting, an option added to a poll and the notice that a status was shared
+  on are no longer reported as empty `unknown` messages, nor counted as unread.
+- On Baileys, a request for a bot's greeting no longer leaves the chat unread.
+- On Baileys, the debug log names what a message reported as `unknown` holds, as it does on whatsapp-web.js.
+- On whatsapp-web.js, a message that WhatsApp Web cannot read and hides is no longer reported as an empty `unknown` one.
+- A status video that a phone sends in two encodings is stored and announced once instead of twice.
+- `hdCopyOf` also marks a copy of a photo or video in another encoding or in the original quality, and whatsapp-web.js
+  sets it too, so the dashboard shows an HD photo once on either engine. The five SDKs type it in the chat history.
+- On Baileys, forwarding a message the gateway holds no readable content of answers `400` instead of `500`.
+- On Baileys, RSVPs that arrive together with their event, as after a disconnect, are reported.
+- On Baileys, a disappearing timer that was switched off no longer comes back from a message its sender wrote before
+  learning of the change.
+- On Baileys, the `from` of a call event is the caller as WhatsApp names them on the call: their phone number when
+  WhatsApp has reported it to the session, else an `@lid`. The number given with a call is learned once WhatsApp
+  confirms it, so the caller's next call carries it, and a call's outcome carries the `from` of its `call.received`.
+- On Baileys, phone and LID pairs that an earlier version stored without a report from WhatsApp are deleted once, and
+  asked for again when a send or a lookup needs them.
+- A send retried with an `Idempotency-Key` first used on 0.40.0 or older replays the stored answer instead of
+  sending the message again.
+- PostgreSQL: the upgrade step that drops `IDX_messages_createdAt` gives up after 10 seconds of waiting for a lock,
+  instead of holding up every query on `messages` on the nodes still serving. A start tries ten times.
+- The conversation mappings of a deleted session or plugin instance are kept for `INGRESS_RETENTION_DAYS` from the
+  deletion, instead of being pruned at once when they had not changed for that long.
+- A force-kill, a reconnect or an engine failure no longer drops a message the engine had already handed over; each
+  waits up to 3 seconds for it to be stored, and a start that follows an engine failure waits with it.
+- A restore no longer leaves messages, queued webhook deliveries, batches or statuses of a session created while it
+  ran and removed by it, nor a chat state a removed session was still writing.
+- PostgreSQL: a restore no longer fails when a running session, a retention run or a handover writes the same rows
+  meanwhile, nor do a handover, the daily prune and the deletion of a plugin or plugin instance fail each other.
+- An automation reply that send pacing refuses no longer starts the rule's cooldown.
+- An automation rule with no cooldown answers a photo or video that arrives with an HD copy once instead of twice.
+- `migrate:main-to-postgres` no longer reports a revoked or expired key that only the target holds as drift.
+- The container instructions run `migrate-main-sqlite-to-postgres.js` directly, because `node --run` turned its exit
+  code `2` for drift into `1`.
+- `backup.sh` and `restore.sh` trim spaces around path settings, as the application does.
+- `backup.sh` and `restore.sh` stage in `/tmp`, with a warning, when the default place cannot hold symbolic links;
+  `backup.sh` also does when `BACKUP_DIR` lies inside a directory it archives.
+- Helm: `service.port` can be given as a string again, for example with `--set-string` (chart `0.1.51`).
+- Dashboard: a bulk send retried after an unknown outcome keeps its batch ID when the retry is refused.
+- Dashboard: a send answered with a `409` that says the message may or may not have been sent is shown as uncertain,
+  not as failed.
+- On Baileys, a message that cannot be read and cannot be kept for another attempt is logged as a warning.
+- The boot refusal of a placeholder `API_KEY_PEPPER` says that changing it invalidates every stored API key.
+
+### Documentation
+
+- Upgrading to 0.41.0 or later: `docs/14` covers the order of the rolling upgrade from 0.39.x with
+  `SESSION_PROXY_SECRET` set, the chart keys that are now refused, and the cost of replacing a placeholder pepper.
+- Correct the memory figures of an idle or light `whatsapp-web.js` session and the wording of the Baileys one.
+
+### Dependencies
+
+- Update `@whiskeysockets/baileys` to 7.2.4, which no longer learns the phone number behind a LID from a call
+  offer ([GHSA-gr39-hf76-ppfv](https://github.com/WhiskeySockets/Baileys/security/advisories/GHSA-gr39-hf76-ppfv)).
+- Declare `music-metadata`, which reads the duration of an audio file and is no longer installed by Baileys.
+- Update `@aws-sdk/client-s3` to 3.1193.0, `@modelcontextprotocol/sdk` to 1.32.3, the NestJS packages to
+  11.2.14, `bullmq` to 6.7.16 and `ioredis` to 6.2.0 in the gateway.
+- Update `@tanstack/react-query` to 5.108.9, `i18next` to 27.2.15, `i18next-browser-languagedetector` to
+  8.3.2, `lucide-react` to 1.94.0, `react-router-dom` to 7.18.8 and `yet-another-react-lightbox` to 3.33.2
+  in the dashboard bundle.
+- Update `vite` to 8.4.4 and `jsdom` to 31.3.0 in the dashboard, `eslint` to 10.17.0, `prettier` to 3.10.3
+  and `typescript-eslint` to 8.76.0 in both, and `typescript` to 7.1.2 in the JavaScript SDK; these are
+  build, lint and test tools.
+- Update the pinned digest of the `postgres` 16-alpine image in the bundled Compose file and the built-in
+  database container.
+- Image (amd64): update Chrome for Testing from 159.0.8154.107 to 159.0.8154.112. Both architectures use the
+  current `node:22-slim` base image.
 
 ## [0.41.2] - 2026-12-20
 
@@ -36,9 +289,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Config (HA): boot validation now rejects `NODE_URL` values containing a query string (`?`) or fragment (`#`).
 - Main database: `migrate:main-to-postgres` now exits 2 on any target drift across `api_keys`, `plugin_registry` (including removed config keys), and `plugin_kv` (including target-only rows), and skips unparseable non-empty `expiresAt` values instead of writing `NULL`.
 - Webhooks: `POST /api/webhooks/delivery-failures/redrive` now returns `403 Forbidden` when the requested `sessionId` is outside the calling key's `allowedSessions` instead of `200 OK` with zero counts, and returns `503 Service Unavailable` when the per-session redrive queue is saturated.
-- Sessions (HA): with `SESSION_PROXY_SECRET` set, live-owner cross-node session forwarding now verifies peer cluster membership via `GET /api/health/live` challenge/proof before relaying caller credentials (cached for 20 seconds per peer, invalidated on transport, 5xx, `401`, `409`, or `421` responses, and failing closed with `503` without local fallback). Upgrade every node to `>= 0.40.0` before enabling `SESSION_PROXY_SECRET`, and continue using unique per-node DNS (`NODE_URL`) plus mTLS or an isolated private network. During a rolling upgrade from `0.40.0` on a path-prefixed `NODE_URL` with a trailing slash and `SESSION_PROXY_SECRET` set, upgraded nodes answer `503` when forwarding to `0.40.0` peers until those peers upgrade; forwards from `0.40.0` to upgraded nodes succeed after boot refresh.
+- Sessions (HA): with `SESSION_PROXY_SECRET` set, live-owner cross-node session forwarding now verifies peer cluster membership via `GET /api/health/live` challenge/proof before relaying caller credentials (cached for 20 seconds per peer, invalidated on transport, 5xx, `401`, `409`, or `421` responses, and failing closed with `503` without local fallback). Upgrade every node to `>= 0.40.0` before enabling `SESSION_PROXY_SECRET`; if it is already set on `0.39.x`, upgrade every node to `0.40.x` first, or requests for a session a `0.39.x` node runs answer `503` until that node is upgraded. Continue using unique per-node DNS (`NODE_URL`) plus mTLS or an isolated private network. During a rolling upgrade from `0.40.0` on a path-prefixed `NODE_URL` with a trailing slash and `SESSION_PROXY_SECRET` set, upgraded nodes answer `503` when forwarding to `0.40.0` peers until those peers upgrade; forwards from `0.40.0` to upgraded nodes succeed after boot refresh.
 - API & database: `SendIdempotencyKey` is now scoped per `(sessionId, apiKeyId, idempotencyKey)` across REST and MCP sends via migration `ScopeSendIdempotencyKeyByApiKey1793200000000` (pre-existing rows get `apiKeyId = ''`), so distinct API keys on the same session no longer collide on `Idempotency-Key`. Reverting the migration drops cross-key duplicates to the newest row per `(sessionId, idempotencyKey)`.
-- Config: production boots (`NODE_ENV=production`) now reject placeholder `SESSION_PROXY_SECRET`, `API_KEY_PEPPER`, and `change-me-to-a-long-random-string` values across all production secrets, and timeout environment variables above `MAX_TIMER_MS` (`2147483647` ms, `2147482647` ms for `KEEPALIVE_TIMEOUT_MS`, or `715827882` ms for `MEDIA_DOWNLOAD_TIMEOUT_MS`) are rejected at boot.
+- Config: production boots (`NODE_ENV=production`) now reject placeholder `SESSION_PROXY_SECRET`, `API_KEY_PEPPER`, and `change-me-to-a-long-random-string` values across all production secrets (changing or removing the pepper invalidates every stored API key), and timeout environment variables above `MAX_TIMER_MS` (`2147483647` ms, `2147482647` ms for `KEEPALIVE_TIMEOUT_MS`, or `715827882` ms for `MEDIA_DOWNLOAD_TIMEOUT_MS`) are rejected at boot.
 - API: `POST /api/sessions/:sessionId/messages/send-template` now requires `templates:read` in addition to `messages:send` on capability-restricted API keys.
 - HTTP: uncompressed requests declaring `Content-Length > Number.MAX_SAFE_INTEGER` or a non-canonical/unparseable `Content-Length` (such as negative, fractional, or empty/whitespace without `Transfer-Encoding`) now receive `413` with `Connection: close`.
 - WebSocket: `subscribe` now immediately disconnects with `UNAUTHORIZED` whenever any API key authorization field (`role`, `allowedSessions`, `allowedIps`, `allowedChats`, `deniedPermissions`, or `expiresAt`) has diverged since connection.
@@ -47,6 +300,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Engine (whatsapp-web.js): `collectStatuses` now enforces a configurable aggregate media decode budget (`STATUS_COLLECT_MEDIA_BUDGET_BYTES`) across a status listing call.
 - Scripts: `scripts/backup.sh` now defaults staging to `$BACKUP_DIR` (`STAGE_ROOT="${TMPDIR:-$BACKUP_DIR}"`, `openwa-stage.*`) and `scripts/restore.sh` defaults staging outside `/tmp` (`OPENWA_RESTORE_SNAPSHOT_DIR` or the archive directory when writable, `openwa-restore-stage.*`).
 - Helm: setting `replicaCount > 1` now requires `env.STORAGE_TYPE=s3` unless `storage.allowLocalWithMultipleReplicas=true` is explicitly set.
+- Helm: keys the chart does not know under `image`, `service`, `persistence`, `storage`, `startupProbe`, `podDisruptionBudget` and `networkPolicy` are now refused instead of ignored.
 - Database: migrations `AddOpenIntegrationDeliveryFailureUniqueIndex1793000000000`, `AddStatusUpdatesSessionExpiresAtIndex1793100000000`, `ScopeSendIdempotencyKeyByApiKey1793200000000`, and `DropMessagesCreatedAtIndex1793300000000` run at boot; `AddOpenIntegrationDeliveryFailureUniqueIndex1793000000000` deduplicates open unclaimed `integration_delivery_failures` rows before creating `UQ_integration_delivery_failures_open_delivery`, and reverting does not restore removed duplicate rows (see `docs/14-migration-guide.md`).
 
 ### Security
