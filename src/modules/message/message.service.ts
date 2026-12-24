@@ -885,9 +885,9 @@ export class MessageService implements PluginMessagePort {
    * Star or unstar a message. Like a pin, this is WhatsApp-owned state and is not mirrored locally
    * — but unlike a pin it is private to the account and never expires.
    *
-   * Best-effort on whatsapp-web.js: its star/unstar resolve void and silently do nothing when
-   * WhatsApp declines the message, so a 200 here means the instruction was delivered, not that the
-   * star is definitely set.
+   * A message that WhatsApp Web does not let the account star is refused on whatsapp-web.js. A build whose
+   * functions the adapter cannot call falls back to the library's star/unstar, which resolve void: there a 200
+   * means the instruction was delivered.
    */
   async starMessage(sessionId: string, dto: { chatId: string; messageId: string; star: boolean }) {
     const engine = this.getEngine(sessionId);
@@ -958,10 +958,15 @@ export class MessageService implements PluginMessagePort {
     // Best-effort: reflect the new body in the stored copy (mirrors deleteMessage's revoked flag),
     // serialized with the inbound edit/reaction writers through the session's per-message mutation
     // queue. A missing row must not fail the request — the engine edit already succeeded.
-    await this.messageProjector.recordOutboundMessageEdit(sessionId, finalDto.messageId, finalDto.body, {
-      ...apiChangeSource('edit', finalDto.chatId, result.engineChatId),
-      fromMe: true,
-    });
+    //
+    // Under the id the caller named and, when the engine answers another form of it, under that one too, as a delete
+    // is: whatsapp-web.js also takes the bare key id of a message it stores under the serialized id, and its own
+    // edit event, which it does not raise for a text the page already shows, is the only other writer.
+    const source = { ...apiChangeSource('edit', finalDto.chatId, result.engineChatId), fromMe: true };
+    await this.messageProjector.recordOutboundMessageEdit(sessionId, finalDto.messageId, finalDto.body, source);
+    if (typeof result.id === 'string' && result.id && result.id !== finalDto.messageId) {
+      await this.messageProjector.recordOutboundMessageEdit(sessionId, result.id, finalDto.body, source);
+    }
     return { messageId: result.id, timestamp: result.timestamp };
   }
 

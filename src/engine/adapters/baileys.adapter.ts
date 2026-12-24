@@ -121,6 +121,8 @@ export class BaileysAdapter implements IWhatsAppEngine {
 
   /** Ids of the messages this session sent through the API, until each one's library echo returns. */
   private readonly ownSends = new OwnSendRegistry();
+  /** The ids of the reactions, edits, deletes, pins and member labels this session sent: they name no message. */
+  private readonly ownChanges = new OwnSendRegistry();
 
   constructor(private readonly config: BaileysAdapterConfig) {
     // Isolate each session's auth state under its own subdirectory of the shared auth dir.
@@ -227,6 +229,14 @@ export class BaileysAdapter implements IWhatsAppEngine {
       pendingEditOf: (messageId, target) => this.events.pendingEditOf(messageId, target),
       rememberOwnSend: id => this.ownSends.remember(id),
       consumeOwnSend: id => this.ownSends.consume(id),
+      newChangeId: async () => {
+        const id = (await this.loadLib()).generateMessageIDV2(this.sock?.user?.id);
+        this.ownSends.remember(id);
+        this.ownChanges.remember(id);
+        return id;
+      },
+      isOwnChange: id => this.ownChanges.has(id),
+      announceOwnChange: change => this.events.handleMessagesUpsert({ messages: [change], type: 'append' }),
       getAdmitInbound: () => this.callbacks.admitInbound,
       getLoadedLib: () => this.lifecycle.loadedLib,
       getOnMessage: () => this.callbacks.onMessage,
@@ -305,6 +315,15 @@ export class BaileysAdapter implements IWhatsAppEngine {
       resolvePhone: contactId => this.sessionStore.resolvePhone(contactId),
       resolveConfirmedPhone: jid => this.sessionStore.resolveConfirmedPhone(jid),
       findPersistedLidPhone: lid => this.config.lidMappingStore?.findPhoneForLid?.(lid) ?? Promise.resolve(null),
+      phoneOfLid: async lid => {
+        const table = this.config.lidMappingStore;
+        const phone = this.sessionStore.resolveConfirmedPhone(lid) ?? (await table?.findPhoneForLid?.(lid)) ?? null;
+        if (!phone) return null;
+        // A number reported for another LID too has changed hands, and the pairs do not tell who holds it now.
+        const others = ((await table?.findLidsForPhone?.(phone)) ?? []).filter(other => other !== userPart(lid));
+        return others.length || this.sessionStore.mapsManyLids(phone) ? null : phone;
+      },
+      lidOfPhone: phone => this.contacts.getContactLid(phone),
       listChats: () => this.sessionStore.listChats(),
       lastMessage: chatId => this.sessionStore.lastMessage(chatId),
       lastInboundMessage: chatId => this.sessionStore.lastInboundMessage(chatId),
