@@ -300,10 +300,16 @@ jobs:
         id: image
         env:
           REPO: ${{ github.repository }}
-        # `latest` moves only through the release workflow's promote step (never the CI build), so
-        # this always scans an image boot-smoke proved on both architectures. Bash ${VAR,,}
-        # lowercases — GHCR paths are lowercase and github.repository may not be.
-        run: echo "ref=ghcr.io/${REPO,,}:latest" >> "$GITHUB_OUTPUT"
+        # `latest` moves only through the release workflow's promote step (never the CI build).
+        # Our fork publishes tested branch images to `main`, not promoted releases to `latest`.
+        # Keep release scanning unchanged elsewhere; the fork scans its latest successful main
+        # build on both architectures (not necessarily the image running on Contabo).
+        run: |
+          tag=latest
+          if [[ "${REPO,,}" == youssefsaoubou/openwa ]]; then
+            tag=main
+          fi
+          echo "ref=ghcr.io/${REPO,,}:${tag}" >> "$GITHUB_OUTPUT"
 
       # Installed from the GitHub release against a digest kept in the repository. The action's own
       # installer downloads from get.trivy.dev, which returned NXDOMAIN on 2026-11-04
