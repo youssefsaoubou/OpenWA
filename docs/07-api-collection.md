@@ -284,7 +284,7 @@ Mute a chat until an epoch-**milliseconds** timestamp (at most `9007199254740991
 ```bash
 curl -X POST "$BASE/api/sessions/8f3c2b1a-9d4e-4c7a-8b2f-1e6d5a4c3b2a/chats/mute" \
   -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
-  -d '{"chatId":"1234567890-123@g.us","muteUntil":1800000000000}'
+  -d '{"chatId":"1234567890-123@g.us","muteUntil":4102444800000}'
 ```
 
 #### POST /api/sessions/:sessionId/chats/pin
@@ -1128,7 +1128,8 @@ curl -X POST "$BASE/api/sessions/$SESSION_ID/status/send-video" \
 ```bash
 # Post a voice-note status (OPERATOR). WhatsApp only plays Ogg/Opus — neither engine
 # transcodes, so convert first via media/convert/voice and post the base64 it returns.
-# `recipients` (the viewer allow-list) is honored on Baileys only. There is no `caption`.
+# `recipients` (the viewer allow-list) is for Baileys, which requires it. Leave it out on
+# whatsapp-web.js, which refuses it with 501. There is no `caption`.
 curl -X POST "$BASE/api/sessions/$SESSION_ID/status/send-voice" \
   -H "X-API-Key: $API_KEY" \
   -H "Content-Type: application/json" \

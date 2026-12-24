@@ -80,7 +80,7 @@ export class CreateTemplateDto {
 }
 
 export class UpdateTemplateDto {
-  @ApiPropertyOptional({ description: 'Template name', maxLength: NAME_MAX_LENGTH })
+  @ApiPropertyOptional({ description: 'Template name', example: 'order-confirmation', maxLength: NAME_MAX_LENGTH })
   // Not @IsOptional: that also skips null, which then reaches the NOT NULL column as a 500.
   @ValidateIf((o: UpdateTemplateDto) => o.name !== undefined)
   @ToStrictString()
@@ -90,7 +90,11 @@ export class UpdateTemplateDto {
   @NoNulCharacter()
   name?: string;
 
-  @ApiPropertyOptional({ description: 'Template body with {{variable}} placeholders', maxLength: BODY_MAX_LENGTH })
+  @ApiPropertyOptional({
+    description: 'Template body with {{variable}} placeholders',
+    example: 'Hi {{customer}}, your order {{orderId}} is out for delivery.',
+    maxLength: BODY_MAX_LENGTH,
+  })
   @ValidateIf((o: UpdateTemplateDto) => o.body !== undefined)
   @ToStrictString()
   @IsString()
@@ -102,6 +106,7 @@ export class UpdateTemplateDto {
   @ApiPropertyOptional({
     type: String,
     description: 'Optional header text',
+    example: 'OpenWA Store',
     maxLength: HEADER_FOOTER_MAX_LENGTH,
     nullable: true,
   })
@@ -115,6 +120,7 @@ export class UpdateTemplateDto {
   @ApiPropertyOptional({
     type: String,
     description: 'Optional footer text',
+    example: 'Thanks for shopping with us.',
     maxLength: HEADER_FOOTER_MAX_LENGTH,
     nullable: true,
   })
