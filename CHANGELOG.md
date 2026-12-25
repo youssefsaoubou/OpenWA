@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-25
+
+### Upgrade notes (behavior changes)
+
+- API: many calls that WhatsApp refused, rate-limited or failed answered `200` or `201`. They answer `403`, `500` or
+  `503` now, and Fixed lists each case. A client or workflow that took every answer for a success has to handle them.
+- whatsapp-web.js: `POST /groups` makes a group in which every member may send messages and edit its info. To keep a
+  new group closed, send `announce` and `locked` as `true` to `PUT /groups/:groupId/settings` after creating it.
+- Baileys: an edit, a deletion for everyone, a reaction, a pin, the deletion of a status and a member label can take
+  up to 30 seconds to answer, so raise a client's request timeout above the SDKs' 30 s default.
+- Baileys: the results of a member change and of answered join requests name each person by the id the request gave,
+  where earlier versions gave the LID. `participantsCount` of a new group counts only the members that WhatsApp added.
+- whatsapp-web.js: `GET /groups` lists a community's own group, as Baileys does, and no longer a group that no longer
+  exists on WhatsApp. A workflow that addresses every listed group gets one more id per community: the one that the
+  `linkedParentJID` of its groups names.
+- whatsapp-web.js: a status post that carries `recipients` answers `501` and posts nothing, where earlier versions
+  ignored the list and posted to the account's whole status-privacy audience. Baileys requires `recipients`, so send
+  them only to a session that runs Baileys.
+- `BIND_HOST` is now read by the gateway itself, which listens on that address. Outside Docker, a value left in the
+  environment or in `.env` takes effect: `0.0.0.0` serves IPv4 only, and a value that is not an IP address stops the
+  boot.
+- Do not hand `BIND_HOST` to a container (`--env-file`, the Helm chart's `env`): a published port does not reach an
+  app that listens on `127.0.0.1`. The compose files do not pass it in.
+
+### Added
+
+- `BIND_HOST` sets the IP address the gateway listens on when it runs outside Docker, for example `127.0.0.1` behind a
+  reverse proxy on the same machine. Until now only the dev compose file read it. Unset, the gateway still listens on
+  every interface. A value that is not an IP address stops the boot. Thanks @fariskaya.
+- With `BASE_URL` unset, the startup banner and `general.apiBaseUrl` of `GET /settings` name the `BIND_HOST` address
+  instead of `localhost`, which may not reach a gateway that listens on one address.
+
 ### Changed
 
 - On Baileys, an edit, a deletion for everyone, a reaction, a pin, the deletion of a status and a member label wait for
@@ -68,10 +100,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - whatsapp-web.js: a participant given as `<lid>@lid` goes into a new group by the phone number behind it. The LID was
   sent as if it were the number. One whose number the session does not know, or whose number WhatsApp Web or WhatsApp
   names another LID for, is left out of a new group, and is a `400` of their own in an add, which failed as a whole
-  with `500`.
+  with `500`. An add that names only such people answers `403`.
 - On Baileys, a participant given as `<lid>@lid` is added, and goes into a new group, by the phone number WhatsApp
   reported for it. WhatsApp refuses an add that names a LID alone, so nobody was added and the answer was `403`. One
-  whose number WhatsApp has not reported, or has reported for another LID too, is a `400` of their own in an add.
+  whose number WhatsApp has not reported, or has reported for another LID too, is a `400` of their own in an add, and an
+  add that names only such people still answers `403`.
 - On Baileys, the results of a member change and of answered join requests name each person by the id the request gave.
   They gave the LID WhatsApp uses for the person, and an empty `id` with a `403` for a number that is not on WhatsApp,
   which is a `404` now.
@@ -99,6 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - whatsapp-web.js: a group that no longer exists on WhatsApp is no longer listed.
 - whatsapp-web.js: `isReadOnly` of a group is `true` once the group no longer exists on WhatsApp or the account has
   left it. It was `false` unless the group was announce-only.
+- whatsapp-web.js: the media of a channel post is fetched as channel media. It was fetched as chat media, which
+  WhatsApp Web refuses for a post that has no media key.
 - Swagger "Try it out" fills in a request body that passes the route's validation. On many routes, such as the actions
   on a message, `POST /sessions` and a status image, video or voice, the body was refused with `400`, or held the word
   `string` as a value.
