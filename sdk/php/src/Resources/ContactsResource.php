@@ -30,6 +30,12 @@ class ContactsResource
     }
 
     /** @return array<string,mixed> */
+    public function sync(string $sessionId): array
+    {
+        return $this->http->requestArray('POST', "/api/sessions/{$this->http->encodeSegment($sessionId)}/contacts/sync");
+    }
+
+    /** @return array<string,mixed> */
     public function get(string $sessionId, string $contactId): array
     {
         return $this->http->requestArray('GET', "/api/sessions/{$this->http->encodeSegment($sessionId)}/contacts/{$this->http->encodeSegment($contactId)}");

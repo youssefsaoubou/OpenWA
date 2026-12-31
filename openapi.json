@@ -9933,6 +9933,107 @@
         ]
       }
     },
+    "/api/sessions/{sessionId}/contacts/sync": {
+      "post": {
+        "operationId": "ContactController_syncContacts",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "WhatsApp confirmed the address-book snapshot. Re-fetch the contact pages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactAckResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Session is not started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown, revoked, or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Key is not authorized to refresh the full session address book. Also returned when the API key's role, session or chat scope, capability blocklist, or IP allow-list does not allow this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Engine not ready, contact sync disabled or already running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "One manual refresh per session per minute, two concurrent globally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Engine or installed library does not support explicit contact snapshots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "WhatsApp did not confirm the address-book snapshot; existing contacts may be incomplete.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Refresh the saved WhatsApp address book without downloading message history (Baileys only)",
+        "tags": [
+          "contacts"
+        ]
+      }
+    },
     "/api/sessions/{sessionId}/contacts/profile-pictures": {
       "get": {
         "description": "Resolve a chat sidebar in one request to avoid bursts of per-contact HTTP calls. Engine lookups run 5 at a time; per-id failures return null, as does an id the single route refuses, without a lookup. After a lookup times out, later chunks are skipped and their ids are absent from the response.",
@@ -26676,6 +26777,25 @@
           "isBlocked"
         ]
       },
+      "ContactAckResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Always true — a failure is reported as a non-2xx status, not as false.",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable confirmation of what was done.",
+            "example": "Contact saved"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ]
+      },
       "ProfilePicturesResponseDto": {
         "type": "object",
         "properties": {
@@ -26794,25 +26914,6 @@
         },
         "required": [
           "firstName"
-        ]
-      },
-      "ContactAckResponseDto": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean",
-            "description": "Always true — a failure is reported as a non-2xx status, not as false.",
-            "example": true
-          },
-          "message": {
-            "type": "string",
-            "description": "Human-readable confirmation of what was done.",
-            "example": "Contact saved"
-          }
-        },
-        "required": [
-          "success",
-          "message"
         ]
       },
       "GroupJoinInfoDto": {
@@ -29338,7 +29439,7 @@
           },
           "code": {
             "type": "string",
-            "description": "A stable machine-readable reason, on some errors only: SESSION_NAME_TEARDOWN_PENDING, SESSION_CREDENTIALS_ON_OTHER_NODE and SESSION_CREDENTIALS_SUPERSEDED (409), SESSION_STOP_INCOMPLETE, SESSION_LOGOUT_INCOMPLETE and SESSION_FORCE_KILL_INCOMPLETE (502), SEND_PACING_LIMITED (429), ENGINE_PAGE_ERROR (500, whatsapp-web.js: WhatsApp Web threw inside the page during a send or status post), ENGINE_PAGE_RELOADING (409, whatsapp-web.js: WhatsApp Web is reloading its page; the request is safe to repeat, except that a repeated channel delete or unsubscription that the first attempt had already applied answers 403), IMPORT_ALREADY_RUNNING, EXPORT_IN_PROGRESS, IMPORT_WOULD_ORPHAN_ENGINES, IMPORT_NESTED_TRANSACTION, IMPORT_SESSION_DELETE_RUNNING, RESTART_DATABASE_NOT_STARTED and RESTART_ALREADY_RUNNING (409), IMPORT_TOO_LARGE (413), EXPORT_STOPPED and IMPORT_STOPPED (503), EXPORT_NO_ROOM_FOR_SNAPSHOT (507), IDEMPOTENCY_KEY_INVALID (400), IDEMPOTENCY_KEY_REUSED (422), IDEMPOTENCY_KEY_IN_PROGRESS and IDEMPOTENCY_OUTCOME_UNKNOWN (409), ALBUM_PARTIALLY_SENT (409, send-album: the album failed after its header went out; do not resend it whole), POLL_OPTION_NOT_FOUND (400, vote-poll), NO_MEDIA (400), MEDIA_GONE (404) and REFUSED_BY_SETTING (422), when the file of a message is fetched."
+            "description": "A stable machine-readable reason, on some errors only: SESSION_NAME_TEARDOWN_PENDING, SESSION_CREDENTIALS_ON_OTHER_NODE and SESSION_CREDENTIALS_SUPERSEDED (409), SESSION_STOP_INCOMPLETE, SESSION_LOGOUT_INCOMPLETE and SESSION_FORCE_KILL_INCOMPLETE (502), SEND_PACING_LIMITED (429), CONTACT_SYNC_DISABLED and CONTACT_SYNC_BUSY (409, contacts/sync: contact refresh disabled or already running), ENGINE_PAGE_ERROR (500, whatsapp-web.js: WhatsApp Web threw inside the page during a send or status post), ENGINE_PAGE_RELOADING (409, whatsapp-web.js: WhatsApp Web is reloading its page; the request is safe to repeat, except that a repeated channel delete or unsubscription that the first attempt had already applied answers 403), IMPORT_ALREADY_RUNNING, EXPORT_IN_PROGRESS, IMPORT_WOULD_ORPHAN_ENGINES, IMPORT_NESTED_TRANSACTION, IMPORT_SESSION_DELETE_RUNNING, RESTART_DATABASE_NOT_STARTED and RESTART_ALREADY_RUNNING (409), IMPORT_TOO_LARGE (413), EXPORT_STOPPED and IMPORT_STOPPED (503), EXPORT_NO_ROOM_FOR_SNAPSHOT (507), IDEMPOTENCY_KEY_INVALID (400), IDEMPOTENCY_KEY_REUSED (422), IDEMPOTENCY_KEY_IN_PROGRESS and IDEMPOTENCY_OUTCOME_UNKNOWN (409), ALBUM_PARTIALLY_SENT (409, send-album: the album failed after its header went out; do not resend it whole), POLL_OPTION_NOT_FOUND (400, vote-poll), NO_MEDIA (400), MEDIA_GONE (404) and REFUSED_BY_SETTING (422), when the file of a message is fetched."
           },
           "reason": {
             "type": "string",

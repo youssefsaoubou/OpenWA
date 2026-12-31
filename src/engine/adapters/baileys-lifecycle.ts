@@ -1,3 +1,4 @@
+import { automaticContactSyncEnabled } from './baileys-history';
 import * as path from 'path';
 import * as fs from 'fs';
 import type { ClientRequest } from 'http';
@@ -415,6 +416,7 @@ export interface BaileysLifecycleHost {
   hydrateNames: BaileysHistory['hydrateNames'];
   /** Pull the saved address book from a snapshot (a first link's pull, once its history sync is quiet). */
   restoreAddressbookSnapshot: BaileysHistory['restoreAddressbookSnapshot'];
+  manualContactSyncActive?(): boolean;
   /** The currently-registered onQRCode callback, if any (assigned at initialize()). */
   getOnQRCode(): EngineEventCallbacks['onQRCode'];
   /** The currently-registered onReady callback, if any (assigned at initialize()). */
@@ -1031,12 +1033,12 @@ export class BaileysLifecycle {
         ev.on('messages.update', updates => this.host.handleMessagesUpdate(updates));
         ev.on('message-receipt.update', updates => this.host.handleMessageReceiptUpdate(updates));
         ev.on('contacts.upsert', contacts => {
-          if (process.env.BAILEYS_SYNC_CONTACTS === 'false') return;
+          if (!automaticContactSyncEnabled() && !this.host.manualContactSyncActive?.()) return;
           this.host.logContactEvent('contacts.upsert', contacts);
           this.host.upsertContacts(contacts);
         });
         ev.on('contacts.update', updates => {
-          if (process.env.BAILEYS_SYNC_CONTACTS === 'false') return;
+          if (!automaticContactSyncEnabled() && !this.host.manualContactSyncActive?.()) return;
           this.host.logContactEvent('contacts.update', updates);
           this.host.upsertContacts(updates);
         });
@@ -1113,7 +1115,7 @@ export class BaileysLifecycle {
           // Keep it as the title so chat-name fallback still works, and leave `name` unset so
           // GET /contacts stays the agenda rather than every 1:1 the account has ever opened.
           // A push name entry with nothing in it says nothing of the contact's.
-          if (process.env.BAILEYS_SYNC_CONTACTS !== 'false') {
+          if (automaticContactSyncEnabled()) {
             this.host.upsertContacts(
               (history.contacts ?? []).map(c => ({
                 ...c,
@@ -1324,7 +1326,7 @@ export class BaileysLifecycle {
    * and be absorbed the same way, so every chunk pushes the pull back by the quiet window.
    */
   private scheduleAddressbookRestore(sock: WASocket): void {
-    if (process.env.BAILEYS_SYNC_CONTACTS === 'false') return;
+    if (!automaticContactSyncEnabled()) return;
     this.cancelAddressbookRestore();
     this.addressbookTimer = setTimeout(() => {
       this.addressbookTimer = undefined;

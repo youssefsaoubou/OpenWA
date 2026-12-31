@@ -78,6 +78,12 @@ export interface MethodCapability {
  * silent drop.
  */
 export const CURATED_CAPABILITY_EXCEPTIONS: Record<string, MethodCapability> = {
+  syncContacts: {
+    wwjs: { status: 'not-available', rootCause: 'library-limitation' },
+    baileys: { status: 'supported' },
+    evidence:
+      'Baileys resyncAppState with the strict critical_unblock_low snapshot extension; whatsapp-web.js reads the live page instead and has no snapshot sync API',
+  },
   upsertLabel: {
     wwjs: { status: 'not-available', rootCause: 'library-limitation' },
     baileys: { status: 'supported' },

@@ -543,3 +543,48 @@ describe('toUnixSeconds shared timestamp normalization', () => {
     ).toBe(1_650_000_000);
   });
 });
+
+describe('manual address-book refresh', () => {
+  it('refreshes a single collection with history disabled and waits for the buffered contact updates', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      BAILEYS_SYNC_HISTORY: 'false',
+      BAILEYS_SYNC_CONTACTS: 'manual',
+    });
+    const resyncAppState = Object.assign(jest.fn().mockResolvedValue(undefined), { openwaStrictAddressbook: true });
+    const isBuffering = jest.fn().mockReturnValueOnce(true).mockReturnValue(false);
+    const { history: h } = history({ resyncAppState, ev: { isBuffering } });
+    try {
+      expect(h.manualContactSyncActive).toBe(false);
+      const pending = h.syncAddressbook();
+      expect(h.manualContactSyncActive).toBe(true);
+      await pending;
+      expect(resyncAppState).toHaveBeenCalledWith(['critical_unblock_low'], true, true);
+      expect(isBuffering).toHaveBeenCalledTimes(2);
+      expect(h.manualContactSyncActive).toBe(false);
+      await expect(h.syncAddressbook()).rejects.toMatchObject({ status: 429 });
+    } finally {
+      env.restore();
+    }
+  });
+  it('fails closed if global contact sync is deliberately disabled', async () => {
+    const env = jest.replaceProperty(process, 'env', { ...process.env, BAILEYS_SYNC_CONTACTS: 'false' });
+    const { history: h, socket } = history();
+    try {
+      await expect(h.syncAddressbook()).rejects.toMatchObject({ status: 409 });
+      expect(socket.resyncAppState).not.toHaveBeenCalled();
+    } finally {
+      env.restore();
+    }
+  });
+  it('never falsely confirms a missing strict patch or a refused snapshot', async () => {
+    const { history: h } = history();
+    await expect(h.syncAddressbook()).rejects.toMatchObject({ status: 501 });
+    const resyncAppState = Object.assign(jest.fn().mockRejectedValue(new Error('provider secret')), {
+      openwaStrictAddressbook: true,
+    });
+    const { history: failed } = history({ resyncAppState, ev: { isBuffering: () => false } });
+    await expect(failed.syncAddressbook()).rejects.toMatchObject({ status: 503 });
+    expect(failed.manualContactSyncActive).toBe(false);
+  });
+});

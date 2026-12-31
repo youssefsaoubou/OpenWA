@@ -11,6 +11,7 @@ import { applyGlobalValidation } from '../../config/app-validation';
 describe('ContactController', () => {
   const service = {
     listContacts: jest.fn(),
+    syncContacts: jest.fn(),
     getProfilePictures: jest.fn(),
     getContactById: jest.fn(),
     getNumberId: jest.fn(),
@@ -55,6 +56,15 @@ describe('ContactController', () => {
     expect(all.map(c => c.id)).toEqual(['62811@s.whatsapp.net', '62811@c.us']);
     const first = (await controller.findAll('s1', '1', '0', apiKey)) as { id: string }[];
     expect(first.map(c => c.id)).toEqual(['62811@s.whatsapp.net']);
+  });
+
+  it('delegates explicit sync and acknowledges only a resolved snapshot', async () => {
+    service.syncContacts.mockResolvedValue(undefined);
+    await expect(controller.syncContacts('s1')).resolves.toEqual({
+      success: true,
+      message: 'WhatsApp address-book snapshot received',
+    });
+    expect(service.syncContacts).toHaveBeenCalledWith('s1');
   });
 
   it('getProfilePictures splits, trims and drops empty ids', async () => {
@@ -192,7 +202,7 @@ describe('ContactController OpenAPI error responses', () => {
   );
 
   it('covers every route', () => {
-    expect(routes).toHaveLength(12);
+    expect(routes).toHaveLength(13);
   });
 
   it.each(routes)('%s declares 400', method => {

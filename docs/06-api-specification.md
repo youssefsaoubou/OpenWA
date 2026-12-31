@@ -105,6 +105,8 @@ A few refusals add a stable machine-readable `code`, so a client can branch with
 | `SESSION_LOGOUT_INCOMPLETE`         | `502`  | The engine did not confirm the logout; retryable                                                                                                     |
 | `SESSION_FORCE_KILL_INCOMPLETE`     | `502`  | The engine did not confirm the force-kill; its process may still be running                                                                          |
 | `SEND_PACING_LIMITED`               | `429`  | Send pacing refused the send; the body also carries `reason` (the rule) and `retryAfterSeconds`                                                      |
+| `CONTACT_SYNC_DISABLED`             | `409`  | Explicit contacts sync is disabled; set `BAILEYS_SYNC_CONTACTS=manual` or `true` to enable it                                                        |
+| `CONTACT_SYNC_BUSY`                 | `409`  | Another address-book sync is already running; wait for it to settle                                                                                  |
 | `ENGINE_PAGE_ERROR`                 | `500`  | whatsapp-web.js: WhatsApp Web rejected the operation in the page; the body also carries `pageError` and, when the page could read it, `build`        |
 | `ENGINE_PAGE_RELOADING`             | `409`  | whatsapp-web.js: WhatsApp Web is reloading its page; the request is safe to repeat, and the body also carries `retryAfterSeconds`                    |
 | `RESTART_DATABASE_NOT_STARTED`      | `409`  | The built-in PostgreSQL the restart starts did not start; nothing was stopped, and a configuration saved since boot was put back                     |
@@ -3037,6 +3039,12 @@ On Baileys the list is the saved address book: contacts with a name saved on the
 ```
 
 **Errors:** `400` session is not started · `401` missing/invalid API key · `403` key not scoped to this session · `409` conflict or engine not ready (retryable) · `500` engine error, including whatsapp-web.js when entries could not be read and no unblocked contact was, or when no entry had a readable id (a page-wide failure, not an empty address book) · `503` the WhatsApp page died while reading contacts or the command timed out (retry shortly)
+
+#### POST /api/sessions/:sessionId/contacts/sync
+
+Request an explicit saved-address-book snapshot for the linked Baileys session only (no history download, no message sends). OPERATOR key, `contacts:read`; chat-restricted keys cannot refresh the entire address book. No body. Returns HTTP 200 `{"success":true,"message":"WhatsApp address-book snapshot received"}`, then fetch GET contacts again. `BAILEYS_SYNC_CONTACTS=manual` permits explicit refresh while skipping automatic imports; `false` disables both. Keep `BAILEYS_SYNC_HISTORY=false` to avoid downloading history.
+
+**Errors:** `400` session not started · `403` unauthorized · `409` not ready, sync disabled, or sync already running · `429` one attempt per session per minute or two concurrent globally · `501` unsupported engine or missing library extension · `503` provider snapshot could not be confirmed. No automatic retry.
 
 #### GET /api/sessions/:sessionId/contacts/blocked
 

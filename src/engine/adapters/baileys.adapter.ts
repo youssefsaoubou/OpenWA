@@ -400,6 +400,7 @@ export class BaileysAdapter implements IWhatsAppEngine {
         this.events.holdForHistory(messages, this.history.captureHistoryMessages(messages)),
       hydrateNames: () => this.history.hydrateNames(),
       restoreAddressbookSnapshot: () => this.history.restoreAddressbookSnapshot(),
+      manualContactSyncActive: () => this.history.manualContactSyncActive,
       getOnQRCode: () => this.callbacks.onQRCode,
       getOnReady: () => this.callbacks.onReady,
       getOnPushNameChanged: () => this.callbacks.onPushNameChanged,
@@ -761,6 +762,11 @@ export class BaileysAdapter implements IWhatsAppEngine {
   }
 
   // ----- Contacts & chats -----
+
+  syncContacts(): Promise<void> {
+    this.ensureReady();
+    return this.history.syncAddressbook();
+  }
 
   async getContacts(): Promise<Contact[]> {
     return this.contacts.getContacts();

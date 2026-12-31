@@ -63,13 +63,42 @@ const RESYNC_FIND = `    const resyncAppState = ev.createBufferedFunction(async 
         }
     });
 `;
-const RESYNC_REPLACE = `    const resyncAppState = ev.createBufferedFunction(async (collections, isInitialSync) => {
+const RESYNC_REPLACE = `    const resyncAppState = ev.createBufferedFunction(async (collections, isInitialSync, strictAddressbook = false) => {
         const connection = appStateConnection;
         try {
+            if (strictAddressbook && (collections.length !== 1 || collections[0] !== 'critical_unblock_low' || !isInitialSync))
+                throw new Error('Invalid address-book refresh collection');
             for (const name of new Set(collections)) {
-                if (!isAppStateConnectionActive(connection))
+                if (!isAppStateConnectionActive(connection)) {
+                    if (strictAddressbook) throw new Error('WhatsApp connection closed during address-book refresh');
                     return;
-                await appStatePatchMutex.mutex(name, () => syncAppStateCollection(name, isInitialSync, connection));
+                }
+                if (strictAddressbook) {
+                    // OpenWA: hold the same collection mutex as normal app-state reads and contact edits.
+                    // Clearing the version asks for an address-book snapshot only, never message history.
+                    await appStatePatchMutex.mutex(name, async () => {
+                        if (!isAppStateConnectionActive(connection)) throw new Error('WhatsApp connection closed during address-book refresh');
+                        const previous = (await authState.keys.get('app-state-sync-version', [name]))[name];
+                        await authState.keys.set({ 'app-state-sync-version': { [name]: null } });
+                        try {
+                            const result = await syncAppStateCollection(name, true, connection);
+                            if (!isAppStateConnectionActive(connection) || !result || !Number.isSafeInteger(result.version) ||
+                                result.version <= 0 || (previous && result.version < previous.version))
+                                throw new Error('WhatsApp did not confirm the address-book snapshot');
+                        }
+                        catch (err) {
+                            // Retain the previous known version if nothing was committed or the version
+                            // regressed. A newer partial page can be continued by the next ordinary resync.
+                            if (isAppStateConnectionActive(connection)) {
+                                const current = (await authState.keys.get('app-state-sync-version', [name]))[name];
+                                if (previous && (!current || current.version < previous.version))
+                                    await authState.keys.set({ 'app-state-sync-version': { [name]: previous } });
+                            }
+                            throw err;
+                        }
+                    });
+                }
+                else await appStatePatchMutex.mutex(name, () => syncAppStateCollection(name, isInitialSync, connection));
             }
         }
         finally {
@@ -77,6 +106,7 @@ const RESYNC_REPLACE = `    const resyncAppState = ev.createBufferedFunction(asy
             ev.emit('openwa.sync-actions.done', { initial: isInitialSync });
         }
     });
+    Object.defineProperty(resyncAppState, 'openwaStrictAddressbook', { value: true });
 `;
 
 const FILES = [

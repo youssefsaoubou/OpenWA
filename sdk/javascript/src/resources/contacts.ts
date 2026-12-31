@@ -35,6 +35,14 @@ export class ContactsResource {
     });
   }
 
+  /** Request a contact-only snapshot from the linked Baileys session. */
+  sync(sessionId: string): Promise<SuccessResult> {
+    return this.client.request<SuccessResult>({
+      method: 'POST',
+      path: `/api/sessions/${encodeSegment(sessionId)}/contacts/sync`,
+    });
+  }
+
   /** Get details for a single contact by id (JID). */
   get(sessionId: string, contactId: string): Promise<ContactRecord> {
     return this.client.request<ContactRecord>({

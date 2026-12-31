@@ -1,4 +1,7 @@
 import { randomBytes } from 'crypto';
+import { ConflictException, HttpException, HttpStatus } from '@nestjs/common';
+import { EngineNotSupportedError } from '../../common/errors/engine-not-supported.error';
+import { EngineTransportError } from '../../common/errors/engine-transport.error';
 import { parseWaId } from '../identity/wa-id';
 import type * as BaileysLib from '@whiskeysockets/baileys';
 import type {
@@ -84,6 +87,16 @@ export interface BaileysHistoryHost {
 }
 
 export { parseBaileysNumber };
+
+/** false = hard off; manual = address-book sync only on explicit operator request. */
+export function automaticContactSyncEnabled(): boolean {
+  return !['false', 'manual'].includes(process.env.BAILEYS_SYNC_CONTACTS ?? '');
+}
+
+type StrictAddressbookSync = WASocket['resyncAppState'] & {
+  (collections: readonly ['critical_unblock_low'], initial: true, strictAddressbook: true): Promise<void>;
+  openwaStrictAddressbook?: boolean;
+};
 
 /**
  * Timestamp shapes produced by Baileys protobuf messages and JSON/BufferJSON round-trips:
@@ -211,6 +224,14 @@ export class BaileysHistory {
    * contact collection for a store that already holds it.
    */
   private addressbookRestored = false;
+  private addressbookInFlight?: Promise<void>;
+  private manualAddressbookActive = false;
+  private lastManualAddressbookAt = -Infinity;
+  private static activeManualAddressbooks = 0;
+
+  get manualContactSyncActive(): boolean {
+    return this.manualAddressbookActive;
+  }
 
   /** Post-connect socket handle (hydrateNames runs on connection 'open'). */
   private sock(): WASocket {
@@ -231,7 +252,7 @@ export class BaileysHistory {
     const current = (): boolean => generation === this.host.getStoredWriteGeneration?.();
     const b = await this.host.loadLib();
     if (!current()) return;
-    const syncContacts = process.env.BAILEYS_SYNC_CONTACTS !== 'false';
+    const syncContacts = automaticContactSyncEnabled();
     const nameUpdates: { id: string; notify: string }[] = [];
     const mapped: IncomingMessage[] = [];
     const revokes: { message: WAMessage; target: WAMessageKey }[] = [];
@@ -490,7 +511,7 @@ export class BaileysHistory {
     }
     try {
       const b = await this.host.loadLib();
-      const syncContacts = process.env.BAILEYS_SYNC_CONTACTS !== 'false';
+      const syncContacts = automaticContactSyncEnabled();
       const collections = b.ALL_WA_PATCH_NAMES?.filter(
         name => syncContacts || name !== BaileysHistory.ADDRESSBOOK_COLLECTION,
       );
@@ -533,13 +554,73 @@ export class BaileysHistory {
    * delete-chat mutations from wiping conversations that history is not about to rebuild.
    */
   async restoreAddressbookSnapshot(): Promise<void> {
+    if (this.addressbookInFlight) return this.addressbookInFlight;
     const name = BaileysHistory.ADDRESSBOOK_COLLECTION;
-    await this.sock().authState.keys.set({ 'app-state-sync-version': { [name]: null } });
-    await this.sock().resyncAppState([name], true);
-    this.host.logger.debug('Restored address-book snapshot', {
-      action: 'baileys_restore_addressbook',
-      contacts: this.host.contactCount(),
+    const socket = this.sock();
+    const pending = (async () => {
+      await socket.authState.keys.set({ 'app-state-sync-version': { [name]: null } });
+      await socket.resyncAppState([name], true);
+      this.host.logger.debug('Restored address-book snapshot', {
+        action: 'baileys_restore_addressbook',
+        contacts: this.host.contactCount(),
+      });
+    })().finally(() => {
+      this.addressbookInFlight = undefined;
     });
+    this.addressbookInFlight = pending;
+    return pending;
+  }
+
+  /** Explicit, bounded contact-only snapshot. The patched library confirms its own collection result. */
+  async syncAddressbook(): Promise<void> {
+    if (process.env.BAILEYS_SYNC_CONTACTS === 'false') {
+      throw new ConflictException({
+        code: 'CONTACT_SYNC_DISABLED',
+        message: 'Address-book sync is disabled; use BAILEYS_SYNC_CONTACTS=manual or true',
+      });
+    }
+    const socket = this.sock();
+    const refresh = socket.resyncAppState as StrictAddressbookSync;
+    if (!refresh.openwaStrictAddressbook) throw new EngineNotSupportedError('strict address-book refresh');
+    if (this.addressbookInFlight)
+      throw new ConflictException({ code: 'CONTACT_SYNC_BUSY', message: 'Address-book sync is already running' });
+    if (Date.now() - this.lastManualAddressbookAt < 60_000 || BaileysHistory.activeManualAddressbooks >= 2) {
+      throw new HttpException('Contact refresh limit reached; wait before trying again', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    this.lastManualAddressbookAt = Date.now();
+    BaileysHistory.activeManualAddressbooks++;
+    this.manualAddressbookActive = true;
+    const pending = Promise.resolve()
+      .then(() => refresh([BaileysHistory.ADDRESSBOOK_COLLECTION], true, true))
+      .then(async () => {
+        // Baileys' buffered resync can resolve ~100ms before the contact events are emitted.
+        // Keep manual mode open until those events actually drain, without forcing a history flush.
+        const drainDeadline = Date.now() + 5_000;
+        while (socket.ev.isBuffering()) {
+          if (Date.now() >= drainDeadline || this.sock() !== socket) {
+            throw new EngineTransportError('Contact snapshot arrived but buffered updates are not yet confirmed');
+          }
+          await new Promise<void>(resolve => setTimeout(resolve, 100));
+        }
+        if (this.sock() !== socket)
+          throw new EngineTransportError('Session changed while the contact snapshot was being read');
+        this.host.logger.debug('Explicit address-book snapshot received', {
+          action: 'baileys_manual_addressbook',
+          contacts: this.host.contactCount(),
+        });
+      })
+      .finally(() => {
+        this.manualAddressbookActive = false;
+        this.addressbookInFlight = undefined;
+        BaileysHistory.activeManualAddressbooks--;
+      });
+    this.addressbookInFlight = pending;
+    try {
+      await withQueryDeadline(pending, BAILEYS_QUERY_BUDGET_MS, 'WhatsApp did not confirm the address-book snapshot');
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new EngineTransportError('WhatsApp did not confirm the address-book snapshot');
+    }
   }
 
   /**

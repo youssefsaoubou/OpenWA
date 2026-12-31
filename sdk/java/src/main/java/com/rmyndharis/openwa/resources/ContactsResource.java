@@ -34,6 +34,10 @@ public final class ContactsResource {
             ContactRecord.class);
     }
 
+    public SuccessResult sync(String sessionId) {
+        return client.request(HttpMethod.POST, "/api/sessions/" + encodeSegment(sessionId) + "/contacts/sync", null, null, SuccessResult.class);
+    }
+
     /** Get details for a single contact by id (JID). */
     public ContactRecord get(String sessionId, String contactId) {
         return client.request(

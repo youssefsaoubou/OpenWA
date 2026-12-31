@@ -1700,6 +1700,9 @@ export interface ContactCapability {
 
   getContacts(): Promise<Contact[]>;
 
+  /** Explicit address-book snapshot, never a message-history download. */
+  syncContacts(): Promise<void>;
+
   getContactById(contactId: string): Promise<Contact | null>;
 
   checkNumberExists(number: string): Promise<boolean>;

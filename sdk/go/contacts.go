@@ -134,3 +134,12 @@ func (s *ContactsService) ListBlocked(ctx context.Context, sessionID string) ([]
 	err := s.client.do(ctx, "GET", s.base(sessionID)+"/blocked", nil, nil, &out)
 	return out, err
 }
+
+// Sync requests the linked Baileys address-book snapshot without history download.
+func (s *ContactsService) Sync(ctx context.Context, sessionID string) (*SuccessResult, error) {
+	var out SuccessResult
+	if err := s.client.do(ctx, "POST", s.base(sessionID)+"/sync", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

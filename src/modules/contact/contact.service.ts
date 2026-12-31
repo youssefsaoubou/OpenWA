@@ -49,6 +49,14 @@ export class ContactService {
     return this.listings.read(sessionId, offset, () => engine.getContacts());
   }
 
+  async syncContacts(sessionId: string): Promise<void> {
+    try {
+      await this.getEngine(sessionId).syncContacts();
+    } finally {
+      this.listings.drop(sessionId);
+    }
+  }
+
   getContacts(sessionId: string, opts: ListOptions = {}) {
     // The engine returns the full set and we bound the HTTP response window via paginate().
     return this.listContacts(sessionId, opts.offset).then(contacts => paginate(contacts, opts.limit, opts.offset));
