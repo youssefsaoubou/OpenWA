@@ -34,6 +34,18 @@ class CatalogResource
         return $this->http->requestNullableArray('GET', "/api/sessions/{$this->http->encodeSegment($sessionId)}/catalog");
     }
 
+    /** @return array<int, array<string,mixed>> */
+    public function collections(string $sessionId): array
+    {
+        return $this->http->requestArray('GET', "/api/sessions/{$this->http->encodeSegment($sessionId)}/catalog/collections");
+    }
+
+    /** @param array<string,mixed> $body @return array<string,mixed> */
+    public function createCollection(string $sessionId, array $body): array
+    {
+        return $this->http->requestArray('POST', "/api/sessions/{$this->http->encodeSegment($sessionId)}/catalog/collections", [], $body);
+    }
+
     /**
      * List catalog products (paginated). Returns a page shaped
      * {products: list, pagination: {page, limit, total, totalPages}} — iterate over the `products`

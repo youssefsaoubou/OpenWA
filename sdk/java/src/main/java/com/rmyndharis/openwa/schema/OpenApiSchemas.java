@@ -125,6 +125,11 @@ public final class OpenApiSchemas {
         String link
     ) {}
 
+    public record CatalogCollectionDto(
+        String id,
+        String name
+    ) {}
+
     public record CatalogDto(
         String id,
         String name,
@@ -324,6 +329,11 @@ public final class OpenApiSchemas {
     public record CreateChannelDto(
         String name,
         String description
+    ) {}
+
+    public record CreateCollectionDto(
+        String name,
+        List<String> productIds
     ) {}
 
     public record CreateGroupDto(

@@ -9,11 +9,13 @@ product sends share the messages namespace
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import List, TYPE_CHECKING
 
 from .._http import quote_segment
 from ..types import (
     CatalogInfo,
+    CatalogCollection,
+    CreateCatalogCollectionRequest,
     CreateCatalogProductRequest,
     UpdateCatalogProductRequest,
     CatalogProduct,
@@ -34,6 +36,12 @@ class CatalogResource:
     def info(self, session_id: str) -> CatalogInfo | None:
         """Get catalog info, or None when the account has no catalog. Baileys only; whatsapp-web.js answers 501."""
         return self._http.request("GET", f"/api/sessions/{quote_segment(session_id)}/catalog")
+
+    def collections(self, session_id: str) -> List[CatalogCollection]:
+        return self._http.request("GET", f"/api/sessions/{quote_segment(session_id)}/catalog/collections")
+
+    def create_collection(self, session_id: str, body: CreateCatalogCollectionRequest) -> CatalogCollection:
+        return self._http.request("POST", f"/api/sessions/{quote_segment(session_id)}/catalog/collections", body=body)
 
     def products(
         self, session_id: str, query: CatalogProductsQuery | None = None

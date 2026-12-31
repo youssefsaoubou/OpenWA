@@ -151,6 +151,8 @@ const MAPPINGS = {
     SendInteractiveRequest: 'SendInteractiveMessageDto',
     InteractiveButton: 'InteractiveButtonDto',
     SendProductRequest: 'SendProductDto',
+    CreateCatalogCollectionRequest: 'CreateCollectionDto',
+    CatalogCollection: 'CatalogCollectionDto',
     CreateCatalogProductRequest: 'CreateProductDto',
     UpdateCatalogProductRequest: 'UpdateProductDto',
     SendTemplateRequest: 'SendTemplateMessageDto',
@@ -255,11 +257,11 @@ const MAPPINGS = {
  * not: a floor left below its mapping let that many pairs be dropped with nothing failing.
  */
 const MINIMUM_MAPPED = {
-  'sdk/javascript/src/types.ts': 134,
+  'sdk/javascript/src/types.ts': 136,
   'dashboard/src/services/api.ts': 25,
-  'sdk/python/openwa/types.py': 145,
-  'sdk/go': 150,
-  'sdk/java': 151,
+  'sdk/python/openwa/types.py': 147,
+  'sdk/go': 152,
+  'sdk/java': 153,
 };
 
 /** Known drift, deliberately not gated yet — each line is a to-adjudicate follow-up. */
@@ -461,6 +463,8 @@ const PYTHON_MAPPING = {
   SendInteractiveRequest: 'SendInteractiveMessageDto',
   InteractiveButton: 'InteractiveButtonDto',
   SendProductRequest: 'SendProductDto',
+  CreateCatalogCollectionRequest: 'CreateCollectionDto',
+  CatalogCollection: 'CatalogCollectionDto',
   CreateCatalogProductRequest: 'CreateProductDto',
   UpdateCatalogProductRequest: 'UpdateProductDto',
   SendTemplateRequest: 'SendTemplateMessageDto',
@@ -613,6 +617,8 @@ const GO_MAPPING = {
   SendInteractiveRequest: 'SendInteractiveMessageDto',
   InteractiveButton: 'InteractiveButtonDto',
   SendProductRequest: 'SendProductDto',
+  CreateCatalogCollectionRequest: 'CreateCollectionDto',
+  CatalogCollection: 'CatalogCollectionDto',
   CreateCatalogProductRequest: 'CreateProductDto',
   UpdateCatalogProductRequest: 'UpdateProductDto',
   SendTemplateRequest: 'SendTemplateMessageDto',
@@ -769,6 +775,8 @@ const JAVA_MAPPING = {
   SendInteractiveRequest: 'SendInteractiveMessageDto',
   InteractiveButton: 'InteractiveButtonDto',
   SendProductRequest: 'SendProductDto',
+  CreateCatalogCollectionRequest: 'CreateCollectionDto',
+  CatalogCollection: 'CatalogCollectionDto',
   CreateCatalogProductRequest: 'CreateProductDto',
   UpdateCatalogProductRequest: 'UpdateProductDto',
   SendTemplateRequest: 'SendTemplateMessageDto',

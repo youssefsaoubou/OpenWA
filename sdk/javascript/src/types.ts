@@ -1731,11 +1731,22 @@ export interface ProductMessageResponse {
   timestamp: number;
 }
 
+export interface CatalogCollection {
+  id: string;
+  name: string;
+}
+
+export interface CreateCatalogCollectionRequest {
+  name: string;
+  productIds: string[];
+}
+
 export interface UpdateCatalogProductRequest {
   name: string;
   price: number;
   currency: string;
-  imagesBase64: string[];
+  /** Omit to keep all existing photos. */
+  imagesBase64?: string[];
   description?: string;
   retailerId?: string;
   url?: string;

@@ -7,7 +7,13 @@ const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0]);
 const body = { name: '  Mug  ', price: 50, currency: 'MAD', imagesBase64: [png.toString('base64')] };
 describe('CatalogService mutation', () => {
   it('validates and decodes local files before delegating, with no send pacing', async () => {
-    const engine = { createProduct: jest.fn(), updateProduct: jest.fn(), deleteProduct: jest.fn() };
+    const engine = {
+      createProduct: jest.fn(),
+      updateProduct: jest.fn(),
+      deleteProduct: jest.fn(),
+      getCatalogCollections: jest.fn().mockResolvedValue([{ id: 'c1', name: 'Summer' }]),
+      createCatalogCollection: jest.fn().mockResolvedValue({ id: 'c1', name: 'Summer' }),
+    };
     const requireEngine = jest.fn().mockReturnValue(engine);
     const service = new CatalogService(
       { require: requireEngine } as unknown as EngineRegistry,
@@ -22,6 +28,19 @@ describe('CatalogService mutation', () => {
     expect(requireEngine).toHaveBeenCalledTimes(1);
     await service.updateProduct('session', 'id', body);
     expect(engine.updateProduct).toHaveBeenCalledWith('id', { name: 'Mug', price: 50, currency: 'MAD', images: [png] });
+    await service.updateProduct('session', 'id', { name: 'Mug', price: 60, currency: 'MAD' });
+    expect(engine.updateProduct).toHaveBeenLastCalledWith('id', {
+      name: 'Mug',
+      price: 60,
+      currency: 'MAD',
+      images: [],
+    });
+    await expect(service.getCollections('session')).resolves.toEqual([{ id: 'c1', name: 'Summer' }]);
+    await expect(service.createCollection('session', { name: '  Summer  ', productIds: ['id'] })).resolves.toEqual({
+      id: 'c1',
+      name: 'Summer',
+    });
+    expect(engine.createCatalogCollection).toHaveBeenCalledWith('Summer', ['id']);
     await service.deleteProduct('session', 'id');
     expect(engine.deleteProduct).toHaveBeenCalledWith('id');
     await expect(service.deleteProduct('session', 'bad/path')).rejects.toMatchObject({ status: 400 });

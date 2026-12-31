@@ -180,6 +180,11 @@ type OpenAPICallLinkResponseDto struct {
 	Link string `json:"link"`
 }
 
+type OpenAPICatalogCollectionDto struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 type OpenAPICatalogDto struct {
 	ID           string  `json:"id"`
 	Name         string  `json:"name"`
@@ -379,6 +384,11 @@ type OpenAPICreateCallLinkDto struct {
 type OpenAPICreateChannelDto struct {
 	Name        string  `json:"name"`
 	Description *string `json:"description,omitempty"`
+}
+
+type OpenAPICreateCollectionDto struct {
+	Name       string   `json:"name"`
+	ProductIDs []string `json:"productIds"`
 }
 
 type OpenAPICreateGroupDto struct {
@@ -1105,13 +1115,13 @@ type OpenAPIUnpinMessageDto struct {
 }
 
 type OpenAPIUpdateProductDto struct {
-	Name         string   `json:"name"`
-	Description  *string  `json:"description,omitempty"`
-	Price        float64  `json:"price"`
-	Currency     string   `json:"currency"`
-	RetailerID   *string  `json:"retailerId,omitempty"`
-	URL          *string  `json:"url,omitempty"`
-	ImagesBase64 []string `json:"imagesBase64"`
+	Name         string    `json:"name"`
+	Description  *string   `json:"description,omitempty"`
+	Price        float64   `json:"price"`
+	Currency     string    `json:"currency"`
+	RetailerID   *string   `json:"retailerId,omitempty"`
+	URL          *string   `json:"url,omitempty"`
+	ImagesBase64 *[]string `json:"imagesBase64,omitempty"`
 }
 
 type OpenAPIUpdateSessionConfigDto struct {
