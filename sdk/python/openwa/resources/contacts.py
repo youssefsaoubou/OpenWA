@@ -5,7 +5,7 @@ Backed by ``src/modules/contact/contact.controller.ts``.
 
 from __future__ import annotations
 
-from typing import List, TYPE_CHECKING, TypedDict
+from typing import List, Literal, TYPE_CHECKING, TypedDict
 
 from .._http import quote_segment
 from ..types import (
@@ -26,6 +26,9 @@ if TYPE_CHECKING:
 class ListContactsQuery(TypedDict, total=False):
     limit: int
     offset: int
+    search: str
+    filter: Literal["all", "saved", "unsaved", "blocked"]
+    fresh: bool
 
 
 class ContactsResource:

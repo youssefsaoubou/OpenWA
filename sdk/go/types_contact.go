@@ -55,12 +55,18 @@ type ContactLidResponse struct {
 type ListContactsQuery struct {
 	Limit  *int
 	Offset *int
+	Search *string
+	Filter *string
+	Fresh  *bool
 }
 
 func (q *ListContactsQuery) values() url.Values {
 	v := url.Values{}
 	setInt(v, "limit", q.Limit)
 	setInt(v, "offset", q.Offset)
+	setStr(v, "search", q.Search)
+	setStr(v, "filter", q.Filter)
+	setBool(v, "fresh", q.Fresh)
 	return v
 }
 

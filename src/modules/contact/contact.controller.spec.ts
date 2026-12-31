@@ -58,6 +58,24 @@ describe('ContactController', () => {
     expect(first.map(c => c.id)).toEqual(['62811@s.whatsapp.net']);
   });
 
+  it('searches globally after chat-scope filtering, before pagination, and exposes only the visible count', async () => {
+    const rows = [
+      ...Array.from({ length: 60 }, (_, i) => ({ id: `${i}@c.us`, name: 'Other' })),
+      { id: '62811@c.us', name: 'Alice', isMyContact: true },
+      { id: '62822@c.us', name: 'Alice', isMyContact: true },
+    ];
+    service.listContacts.mockResolvedValue(rows);
+    const res = { setHeader: jest.fn() } as unknown as import('express').Response;
+    const apiKey = { allowedChats: ['62811@c.us'] } as ApiKey;
+    await expect(controller.findAll('s1', '1', '0', apiKey, 'alice', 'saved', 'false', res)).resolves.toEqual([
+      rows[60],
+    ]);
+    expect(res.setHeader).toHaveBeenCalledWith('x-openwa-contacts-total', '1');
+    expect(service.listContacts).toHaveBeenCalledWith('s1', 1);
+    await controller.findAll('s1', '1', '0', apiKey, 'alice', 'saved', 'true', res);
+    expect(service.listContacts).toHaveBeenLastCalledWith('s1', 0);
+  });
+
   it('delegates explicit sync and acknowledges only a resolved snapshot', async () => {
     service.syncContacts.mockResolvedValue(undefined);
     await expect(controller.syncContacts('s1')).resolves.toEqual({
@@ -145,6 +163,39 @@ describe('ContactController', () => {
       await expect(controller.getProfilePictures('s1', bad as unknown as string)).rejects.toThrow(BadRequestException);
     }
     expect(service.getProfilePictures).not.toHaveBeenCalled();
+  });
+
+  it('rejects repeated or malformed contact search parameters through global HTTP validation', async () => {
+    const listContacts = jest.fn().mockResolvedValue([{ id: '62811@c.us', name: 'Alice', isMyContact: true }]);
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ContactController],
+      providers: [{ provide: ContactService, useValue: { listContacts } }, ChatScopeService],
+    }).compile();
+    const app = moduleRef.createNestApplication();
+    applyGlobalValidation(app);
+    await app.init();
+    try {
+      for (const query of [
+        'search=Alice&search=Bob',
+        'search=A%00B',
+        'filter=saved&filter=blocked',
+        'filter=other',
+        'fresh=true&fresh=false',
+        'fresh=yes',
+      ]) {
+        await request(app.getHttpServer() as Server)
+          .get(`/api/sessions/s1/contacts?${query}`)
+          .expect(400);
+      }
+      expect(listContacts).not.toHaveBeenCalled();
+      const result = await request(app.getHttpServer() as Server)
+        .get('/api/sessions/s1/contacts?search=alice&filter=saved&limit=1')
+        .expect(200);
+      expect(result.headers['x-openwa-contacts-total']).toBe('1');
+      expect(result.body).toHaveLength(1);
+    } finally {
+      await app.close();
+    }
   });
 
   it('getProfilePictures rejects repeated and NUL ids over HTTP with global validation enabled', async () => {

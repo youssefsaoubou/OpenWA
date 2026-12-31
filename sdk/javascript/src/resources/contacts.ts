@@ -21,6 +21,9 @@ import type {
 export interface ListContactsQuery {
   limit?: number;
   offset?: number;
+  search?: string;
+  filter?: 'all' | 'saved' | 'unsaved' | 'blocked';
+  fresh?: boolean;
 }
 
 export class ContactsResource {

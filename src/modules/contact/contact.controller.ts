@@ -10,8 +10,11 @@ import {
   Query,
   HttpCode,
   HttpStatus,
+  Res,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
+import type { Response } from 'express';
+import { CONTACT_SEARCH_MAX, filterContacts, parseContactSearch } from './contact-search';
 import { ContactService } from './contact.service';
 import { Capability, ChatScoped, CurrentApiKey, RequireRole } from '../auth/decorators/auth.decorators';
 import { ApiKeyCapability } from '../auth/api-key-permissions';
@@ -45,10 +48,17 @@ export class ContactController {
   @ApiParam({ name: 'sessionId', description: 'Session ID' })
   @ApiResponse({
     status: 200,
-    description: 'List of contacts, windowed by limit/offset. A bare array — there is no envelope.',
+    description:
+      'Visible contacts filtered before limit/offset. A bare array; x-openwa-contacts-total contains the matching count.',
+    headers: {
+      'x-openwa-contacts-total': {
+        description: 'Total matching contacts visible to this key, before paging',
+        schema: { type: 'integer', minimum: 0 },
+      },
+    },
     type: [ContactDto],
   })
-  @ApiResponse({ status: 400, description: 'Session is not started' })
+  @ApiResponse({ status: 400, description: 'Session is not started or search/filter/fresh is invalid' })
   @ApiResponse({
     status: 503,
     description:
@@ -68,20 +78,53 @@ export class ContactController {
     type: 'integer',
     description: 'Number of contacts to skip (for paging)',
   })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    type: String,
+    description:
+      'Case/accent-insensitive name, phone or explicit ID search (max 120 characters), across all visible contacts',
+    schema: { type: 'string', maxLength: CONTACT_SEARCH_MAX },
+  })
+  @ApiQuery({
+    name: 'filter',
+    required: false,
+    enum: ['all', 'saved', 'unsaved', 'blocked'],
+    description: 'Contact type, filtered before paging (default all)',
+  })
+  @ApiQuery({
+    name: 'fresh',
+    required: false,
+    type: Boolean,
+    description: 'Force a new engine listing rather than reusing the short-lived listing for interactive searches',
+  })
   async findAll(
     @Param('sessionId') sessionId: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
     @CurrentApiKey() apiKey?: ApiKey,
+    @Query('search') search?: string | string[],
+    @Query('filter') filter?: string | string[],
+    @Query('fresh') fresh?: string | string[],
+    @Res({ passthrough: true }) response?: Response,
   ) {
-    // Filtered before paging so a chat-restricted key sees only its contacts, in full windows.
+    const options = parseContactSearch(search, filter, fresh);
     const skip = offset ? parseInt(offset, 10) : undefined;
+    // Chat scope always precedes search and paging. Reuse the same short-lived listing for
+    // interactive search/filter changes; an explicit refresh starts a new engine read.
+    const listingOffset = options.fresh
+      ? 0
+      : search !== undefined || filter !== undefined
+        ? Math.max(1, skip || 0)
+        : skip;
     const visible = await this.chatScope.filter(
       apiKey,
-      await this.contactService.listContacts(sessionId, skip),
+      await this.contactService.listContacts(sessionId, listingOffset),
       c => c.id,
     );
-    return paginate(visible, limit ? parseInt(limit, 10) : undefined, skip);
+    const matching = filterContacts(visible, options.search, options.filter);
+    response?.setHeader('x-openwa-contacts-total', String(matching.length));
+    return paginate(matching, limit ? parseInt(limit, 10) : undefined, skip);
   }
 
   @Capability(ApiKeyCapability.CONTACTS_READ)
