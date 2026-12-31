@@ -65,12 +65,13 @@ describe('ContactController', () => {
       { id: '62822@c.us', name: 'Alice', isMyContact: true },
     ];
     service.listContacts.mockResolvedValue(rows);
-    const res = { setHeader: jest.fn() } as unknown as import('express').Response;
+    const setHeader = jest.fn();
+    const res = { setHeader } as unknown as import('express').Response;
     const apiKey = { allowedChats: ['62811@c.us'] } as ApiKey;
     await expect(controller.findAll('s1', '1', '0', apiKey, 'alice', 'saved', 'false', res)).resolves.toEqual([
       rows[60],
     ]);
-    expect(res.setHeader).toHaveBeenCalledWith('x-openwa-contacts-total', '1');
+    expect(setHeader).toHaveBeenCalledWith('x-openwa-contacts-total', '1');
     expect(service.listContacts).toHaveBeenCalledWith('s1', 1);
     await controller.findAll('s1', '1', '0', apiKey, 'alice', 'saved', 'true', res);
     expect(service.listContacts).toHaveBeenLastCalledWith('s1', 0);

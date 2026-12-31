@@ -4,7 +4,11 @@ import type { Contact } from '../../engine/interfaces/whatsapp-engine.interface'
 export const CONTACT_SEARCH_MAX = 120;
 export type ContactFilter = 'all' | 'saved' | 'unsaved' | 'blocked';
 
-export function parseContactSearch(search: unknown, filter: unknown, fresh: unknown) {
+export function parseContactSearch(
+  search: unknown,
+  filter: unknown,
+  fresh: unknown,
+): { search: string; filter: ContactFilter; fresh: boolean } {
   if (
     search !== undefined &&
     (typeof search !== 'string' || search.length > CONTACT_SEARCH_MAX || search.includes('\0'))
@@ -18,8 +22,8 @@ export function parseContactSearch(search: unknown, filter: unknown, fresh: unkn
     throw new BadRequestException('fresh must be true or false');
   }
   return {
-    search: (search as string | undefined)?.trim() ?? '',
-    filter: (filter ?? 'all') as ContactFilter,
+    search: search?.trim() ?? '',
+    filter: filter ?? 'all',
     fresh: fresh === 'true',
   };
 }
