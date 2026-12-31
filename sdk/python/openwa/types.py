@@ -1700,11 +1700,21 @@ class ProductMessageResponse(TypedDict):
 
 
 # chatId + productId required; body optional.
+class CatalogCollection(TypedDict):
+    id: str
+    name: str
+
+
+class CreateCatalogCollectionRequest(TypedDict):
+    name: str
+    productIds: list[str]
+
+
 class UpdateCatalogProductRequest(TypedDict):
     name: str
     price: float
     currency: str
-    imagesBase64: list[str]
+    imagesBase64: NotRequired[list[str]]
     description: NotRequired[str]
     retailerId: NotRequired[str]
     url: NotRequired[str]

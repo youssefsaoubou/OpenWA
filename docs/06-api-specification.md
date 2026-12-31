@@ -4392,7 +4392,7 @@ Get a specific catalog product by id.
 
 #### POST /api/sessions/:sessionId/catalog/products
 
-Create a product in the linked account's WhatsApp Business catalog, including the first product in an empty catalog. Baileys only; OPERATOR and `catalog:write`. Returns HTTP 201 and the product (same shape as GET). Provider review/visibility may still be pending.
+Create a product in the linked account's WhatsApp Business catalog, including the first product in a catalog. The gateway attempts initialization only after a confirmed GraphQL item-not-found response on the own-catalog read, not a generic 404. If WhatsApp does not confirm initialization, it does not submit the product. Baileys only; OPERATOR and `catalog:write`. Returns HTTP 201 and the product (same shape as GET). Provider review/visibility may still be pending.
 
 Body: `name` (1–150 chars), `price` (number in currency units, 0–99999999, up to 3 decimal places), `currency` (three uppercase ISO letters), `imagesBase64` (1–3 canonical raw base64 JPEG/PNG files, maximum 1 MiB decoded per image). Optional `description` (1000 chars), `retailerId` (SKU, 100 chars), `url` (HTTPS website, not downloaded), and `originCountryCode` (two uppercase ISO letters).
 
@@ -4400,7 +4400,29 @@ Body: `name` (1–150 chars), `price` (number in currency units, 0–99999999, u
 
 #### PUT /api/sessions/:sessionId/catalog/products/:productId
 
-Update the exact product in the linked account, with `catalog:read` and `catalog:write`. Same body except `originCountryCode` is not supported on update. Provide the complete replacement set of images: the Baileys read API exposes only the first image, so the gateway cannot safely preserve an unobserved collection of photos. Existing visibility is retained. Optional fields omitted in the provider mutation may be retained by WhatsApp. Returns 200 and the updated product.
+Update the exact product in the linked account, with `catalog:read` and `catalog:write`. Same body except `originCountryCode` is not supported on update. Omit `imagesBase64` to reuse all original photos, or supply the complete replacement set. An empty array or null is invalid. This API only handles images, not catalog videos; products containing videos should be edited in WhatsApp Business to avoid altering unsupported media. If the original photo references are incomplete, the gateway rejects the edit with 409 before submitting it. Existing visibility is retained. Optional fields omitted in the provider mutation may be retained by WhatsApp. Returns 200 and the updated product.
+
+**Errors:** `400` invalid fields · `403` rejected or unauthorized · `404` session or product not found · `409` not ready, pending mutation, or incomplete original photo references · `429` rate limited · `501` unsupported engine · `503` unknown outcome; reload before retrying.
+
+#### GET /api/sessions/:sessionId/catalog/collections
+
+List the linked account's collection IDs and names. Baileys only; requires `catalog:read`. Returns HTTP 200 with an array (empty if there are no collections):
+
+```json
+[{ "id": "c1", "name": "Summer" }]
+```
+
+**Errors:** `403` WhatsApp refused the query · `404` session not connected · `409` not ready · `501` unsupported engine · `503` no confirmed response or provider unavailable.
+
+#### POST /api/sessions/:sessionId/catalog/collections
+
+Create a named collection using existing products from the linked business. Baileys only; OPERATOR, `catalog:read` and `catalog:write`. Body: nonblank `name` (1–30 characters) and `productIds` (1–500 unique product IDs, each 1–255 alphanumeric, underscore or hyphen characters). Every product must belong to the linked account; no mutation is attempted if any ID is foreign or absent.
+
+```json
+{ "name": "Summer", "productIds": ["123", "456"] }
+```
+
+Returns HTTP 201 with the new collection ID and name. No separate collection update/delete operation is exposed. If the request outcome is uncertain, check collections before retrying; the gateway does not automatically replay a mutation.
 
 **Errors:** `400` invalid fields · `403` rejected or unauthorized · `404` session or product not found · `409` not ready or pending mutation · `429` rate limited · `501` unsupported engine · `503` unknown outcome; reload before retrying.
 

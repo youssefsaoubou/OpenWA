@@ -258,6 +258,11 @@ export interface CallLinkResponseDto {
   link: string;
 }
 
+export interface CatalogCollectionDto {
+  id: string;
+  name: string;
+}
+
 export interface CatalogDto {
   id: string;
   name: string;
@@ -457,6 +462,11 @@ export interface CreateCallLinkDto {
 export interface CreateChannelDto {
   name: string;
   description?: string;
+}
+
+export interface CreateCollectionDto {
+  name: string;
+  productIds: string[];
 }
 
 export interface CreateGroupDto {
@@ -1189,7 +1199,7 @@ export interface UpdateProductDto {
   currency: string;
   retailerId?: string;
   url?: string;
-  imagesBase64: string[];
+  imagesBase64?: string[];
 }
 
 export interface UpdateSessionConfigDto {

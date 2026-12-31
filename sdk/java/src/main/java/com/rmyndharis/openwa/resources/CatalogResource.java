@@ -5,6 +5,9 @@ import static com.rmyndharis.openwa.http.Http.encodeSegment;
 import com.rmyndharis.openwa.OpenWAClient;
 import com.rmyndharis.openwa.http.HttpMethod;
 import com.rmyndharis.openwa.model.CatalogInfo;
+import com.rmyndharis.openwa.model.CatalogCollection;
+import com.rmyndharis.openwa.model.CreateCatalogCollectionRequest;
+import java.util.List;
 import com.rmyndharis.openwa.model.CreateCatalogProductRequest;
 import com.rmyndharis.openwa.model.UpdateCatalogProductRequest;
 import com.rmyndharis.openwa.model.CatalogProduct;
@@ -35,6 +38,14 @@ public final class CatalogResource {
     public CatalogInfo info(String sessionId) {
         return client.request(
             HttpMethod.GET, "/api/sessions/" + encodeSegment(sessionId) + "/catalog", null, null, CatalogInfo.class);
+    }
+
+    public List<CatalogCollection> collections(String sessionId) {
+        return client.requestList(HttpMethod.GET, "/api/sessions/" + encodeSegment(sessionId) + "/catalog/collections", null, null, CatalogCollection.class);
+    }
+
+    public CatalogCollection createCollection(String sessionId, CreateCatalogCollectionRequest body) {
+        return client.request(HttpMethod.POST, "/api/sessions/" + encodeSegment(sessionId) + "/catalog/collections", null, body, CatalogCollection.class);
     }
 
     /**

@@ -10,6 +10,8 @@ import { SESSION_NOT_STARTED_404 } from '../../common/openapi/engine-status-resp
 describe('CatalogController', () => {
   const service = {
     getCatalog: jest.fn(),
+    getCollections: jest.fn(),
+    createCollection: jest.fn(),
     getProducts: jest.fn(),
     getProduct: jest.fn(),
     sendProduct: jest.fn(),
@@ -35,6 +37,17 @@ describe('CatalogController', () => {
 
     await expect(controller.getProducts('s1', { page: 2, limit: 10 })).resolves.toBe(page);
     expect(service.getProducts).toHaveBeenCalledWith('s1', 2, 10);
+  });
+
+  it('returns collection summaries and forwards creation for the session', async () => {
+    const collection = { id: 'c1', name: 'Summer' };
+    service.getCollections.mockResolvedValue([collection]);
+    service.createCollection.mockResolvedValue(collection);
+    await expect(controller.getCollections('s1')).resolves.toEqual([collection]);
+    await expect(controller.createCollection('s1', { name: 'Summer', productIds: ['prod-1'] })).resolves.toEqual(
+      collection,
+    );
+    expect(service.createCollection).toHaveBeenCalledWith('s1', { name: 'Summer', productIds: ['prod-1'] });
   });
 
   it('getProduct forwards the product id from the route', async () => {

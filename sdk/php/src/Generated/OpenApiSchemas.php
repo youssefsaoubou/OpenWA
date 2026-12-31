@@ -44,6 +44,8 @@ namespace OpenWA\Generated;
  * @psalm-type CallAckResponseDto = array{success: bool}
  * @phpstan-type CallLinkResponseDto array{link: string}
  * @psalm-type CallLinkResponseDto = array{link: string}
+ * @phpstan-type CatalogCollectionDto array{id: string, name: string}
+ * @psalm-type CatalogCollectionDto = array{id: string, name: string}
  * @phpstan-type CatalogDto array{id: string, name: string, description?: string, productCount: int|float, url: string}
  * @psalm-type CatalogDto = array{id: string, name: string, description?: string, productCount: int|float, url: string}
  * @phpstan-type ChannelAckResponseDto array{success: bool}
@@ -92,6 +94,8 @@ namespace OpenWA\Generated;
  * @psalm-type CreateCallLinkDto = array{type: 'audio'|'video', startTime: int}
  * @phpstan-type CreateChannelDto array{name: string, description?: string}
  * @psalm-type CreateChannelDto = array{name: string, description?: string}
+ * @phpstan-type CreateCollectionDto array{name: string, productIds: list<string>}
+ * @psalm-type CreateCollectionDto = array{name: string, productIds: list<string>}
  * @phpstan-type CreateGroupDto array{name: string, participants: list<string>}
  * @psalm-type CreateGroupDto = array{name: string, participants: list<string>}
  * @phpstan-type CreateProductDto array{name: string, description?: string, price: int|float, currency: string, retailerId?: string, url?: string, originCountryCode?: string, imagesBase64: list<string>}
@@ -314,8 +318,8 @@ namespace OpenWA\Generated;
  * @psalm-type TransferChannelOwnershipDto = array{newOwnerId: string}
  * @phpstan-type UnpinMessageDto array{chatId: string, messageId: string}
  * @psalm-type UnpinMessageDto = array{chatId: string, messageId: string}
- * @phpstan-type UpdateProductDto array{name: string, description?: string, price: int|float, currency: string, retailerId?: string, url?: string, imagesBase64: list<string>}
- * @psalm-type UpdateProductDto = array{name: string, description?: string, price: int|float, currency: string, retailerId?: string, url?: string, imagesBase64: list<string>}
+ * @phpstan-type UpdateProductDto array{name: string, description?: string, price: int|float, currency: string, retailerId?: string, url?: string, imagesBase64?: list<string>}
+ * @psalm-type UpdateProductDto = array{name: string, description?: string, price: int|float, currency: string, retailerId?: string, url?: string, imagesBase64?: list<string>}
  * @phpstan-type UpdateSessionConfigDto array{autoRejectCalls?: bool|null, maxReconnectAttempts?: int|null, reconnectBaseDelay?: int|null, linkPreview?: bool|null, quietHours?: QuietHoursSettingDto|false|null, minGapMs?: int|null, maxPerHour?: int|null}
  * @psalm-type UpdateSessionConfigDto = array{autoRejectCalls?: bool|null, maxReconnectAttempts?: int|null, reconnectBaseDelay?: int|null, linkPreview?: bool|null, quietHours?: QuietHoursSettingDto|false|null, minGapMs?: int|null, maxPerHour?: int|null}
  * @phpstan-type UpdateSessionProxyDto array{proxyUrl?: string|null}

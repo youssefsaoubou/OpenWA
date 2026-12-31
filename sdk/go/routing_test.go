@@ -161,6 +161,8 @@ func TestRouting(t *testing.T) {
 		{"Channels.TransferOwnership", func(c *Client) { c.Channels.TransferOwnership(ctx, "s1", "c1", TransferChannelOwnershipRequest{}) }, "POST", "/api/sessions/s1/channels/c1/owner/transfer"},
 
 		{"Catalog.Info", func(c *Client) { c.Catalog.Info(ctx, "s1") }, "GET", "/api/sessions/s1/catalog"},
+		{"Catalog.Collections", func(c *Client) { c.Catalog.Collections(ctx, "s1") }, "GET", "/api/sessions/s1/catalog/collections"},
+		{"Catalog.CreateCollection", func(c *Client) { c.Catalog.CreateCollection(ctx, "s1", CreateCatalogCollectionRequest{}) }, "POST", "/api/sessions/s1/catalog/collections"},
 		{"Catalog.Products", func(c *Client) { c.Catalog.Products(ctx, "s1", nil) }, "GET", "/api/sessions/s1/catalog/products"},
 		{"Catalog.Product", func(c *Client) { c.Catalog.Product(ctx, "s1", "p1") }, "GET", "/api/sessions/s1/catalog/products/p1"},
 		{"Catalog.CreateProduct", func(c *Client) { c.Catalog.CreateProduct(ctx, "s1", CreateCatalogProductRequest{}) }, "POST", "/api/sessions/s1/catalog/products"},

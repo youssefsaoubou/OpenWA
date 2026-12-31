@@ -13,6 +13,8 @@ import { encodeSegment } from '../http.js';
 import type { OpenWAClient } from '../client.js';
 import type {
   CatalogInfo,
+  CatalogCollection,
+  CreateCatalogCollectionRequest,
   CatalogProduct,
   CatalogProductsQuery,
   PaginatedProducts,
@@ -34,6 +36,16 @@ export class CatalogResource {
       method: 'GET',
       path: `/api/sessions/${encodeSegment(sessionId)}/catalog`,
     });
+  }
+
+  /** List catalog collections, Baileys only. */
+  collections(sessionId: string): Promise<CatalogCollection[]> {
+    return this.client.request<CatalogCollection[]>({method:'GET',path:`/api/sessions/${encodeSegment(sessionId)}/catalog/collections`});
+  }
+
+  /** Create a collection of owned products. */
+  createCollection(sessionId: string, body: CreateCatalogCollectionRequest): Promise<CatalogCollection> {
+    return this.client.request<CatalogCollection>({method:'POST',path:`/api/sessions/${encodeSegment(sessionId)}/catalog/collections`,body});
   }
 
   /**

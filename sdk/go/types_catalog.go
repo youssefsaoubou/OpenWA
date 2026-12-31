@@ -61,12 +61,22 @@ type SendProductRequest struct {
 	Body      string `json:"body,omitempty"`
 }
 
-// UpdateCatalogProductRequest fully replaces the product's images.
+type CatalogCollection struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type CreateCatalogCollectionRequest struct {
+	Name       string   `json:"name"`
+	ProductIDs []string `json:"productIds"`
+}
+
+// UpdateCatalogProductRequest keeps existing photos when ImagesBase64 is omitted.
 type UpdateCatalogProductRequest struct {
 	Name         string   `json:"name"`
 	Price        float64  `json:"price"`
 	Currency     string   `json:"currency"`
-	ImagesBase64 []string `json:"imagesBase64"`
+	ImagesBase64 []string `json:"imagesBase64,omitempty"`
 	Description  string   `json:"description,omitempty"`
 	RetailerID   string   `json:"retailerId,omitempty"`
 	URL          string   `json:"url,omitempty"`

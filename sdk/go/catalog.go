@@ -20,6 +20,22 @@ func (s *CatalogService) Info(ctx context.Context, sessionID string) (*CatalogIn
 	return out, err
 }
 
+// Collections lists collection IDs and names from the linked account.
+func (s *CatalogService) Collections(ctx context.Context, sessionID string) ([]CatalogCollection, error) {
+	var out []CatalogCollection
+	err := s.client.do(ctx, "GET", s.sessionBase(sessionID)+"/catalog/collections", nil, nil, &out)
+	return out, err
+}
+
+func (s *CatalogService) CreateCollection(ctx context.Context, sessionID string, body CreateCatalogCollectionRequest) (*CatalogCollection, error) {
+	var out CatalogCollection
+	err := s.client.do(ctx, "POST", s.sessionBase(sessionID)+"/catalog/collections", nil, body, &out)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // Products returns paginated catalog products. Baileys only; whatsapp-web.js answers 501.
 func (s *CatalogService) Products(ctx context.Context, sessionID string, query *CatalogProductsQuery) (*PaginatedProducts, error) {
 	var out PaginatedProducts
