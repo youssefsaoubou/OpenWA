@@ -51,10 +51,12 @@ describe('catalog compatibility HTTP contract', () => {
       await request(app.getHttpServer() as Server)
         .get(base + '/collections')
         .expect(200, [{ id: 'c1', name: 'Summer' }]);
-      await request(app.getHttpServer() as Server)
-        .post(base + '/collections')
-        .send({ name: 'Winter', productIds: ['p1', 'p1'] })
-        .expect(400);
+      for (const productIds of [['p1', 'p1'], { p1: true }, [], [123]]) {
+        await request(app.getHttpServer() as Server)
+          .post(base + '/collections')
+          .send({ name: 'Winter', productIds })
+          .expect(400);
+      }
       expect(engine.createCatalogCollection).not.toHaveBeenCalled();
       await request(app.getHttpServer() as Server)
         .post(base + '/collections')

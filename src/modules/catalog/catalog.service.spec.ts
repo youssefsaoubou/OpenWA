@@ -114,6 +114,23 @@ describe('CatalogService', () => {
     });
   });
 
+  describe('catalog mutations and collections without a connected session', () => {
+    const dto = { name: 'Mug', price: 120, currency: 'MAD', imagesBase64: ['iVBORw0KGgoA'] };
+
+    it('rejects collection reads and creation with the session-specific 404', () => {
+      const { svc } = makeService(undefined);
+      expect(() => svc.getCollections('s1')).toThrow(NotFoundException);
+      expect(() => svc.createCollection('s1', { name: 'Summer', productIds: ['prod-1'] })).toThrow(NotFoundException);
+    });
+
+    it('rejects create, update and delete when there is no connected engine', async () => {
+      const { svc } = makeService(undefined);
+      await expect(svc.createProduct('s1', dto)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(svc.updateProduct('s1', 'prod-1', dto)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(svc.deleteProduct('s1', 'prod-1')).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
   describe('product-message sends', () => {
     it('rejects with 404 for sendProduct when the session is not started', async () => {
       const { svc } = makeService(undefined);

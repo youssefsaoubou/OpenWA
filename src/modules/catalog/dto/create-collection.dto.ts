@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsString, Matches, MaxLength } from 'class-validator';
-import { ToStrictString } from '../../../common/utils/strict-boolean';
+import { ToStrictArray, ToStrictString } from '../../../common/utils/strict-boolean';
 
 export class CreateCollectionDto {
   @ApiProperty({ maxLength: 30, example: 'Summer' })
@@ -17,6 +17,7 @@ export class CreateCollectionDto {
     uniqueItems: true,
     example: ['1234567890123456', '2345678901234567'],
   })
+  @ToStrictArray()
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(500)
