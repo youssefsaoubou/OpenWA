@@ -3038,6 +3038,12 @@ On Baileys the list is the saved address book: contacts with a name saved on the
 
 **Errors:** `400` session is not started · `401` missing/invalid API key · `403` key not scoped to this session · `409` conflict or engine not ready (retryable) · `500` engine error, including whatsapp-web.js when entries could not be read and no unblocked contact was, or when no entry had a readable id (a page-wide failure, not an empty address book) · `503` the WhatsApp page died while reading contacts or the command timed out (retry shortly)
 
+#### POST /api/sessions/:sessionId/contacts/sync
+
+Request an explicit saved-address-book snapshot for the linked Baileys session only (no history download, no message sends). OPERATOR key, `contacts:read`; chat-restricted keys cannot refresh the entire address book. No body. Returns HTTP 200 `{"success":true,"message":"WhatsApp address-book snapshot received"}`, then fetch GET contacts again. `BAILEYS_SYNC_CONTACTS=manual` permits explicit refresh while skipping automatic imports; `false` disables both. Keep `BAILEYS_SYNC_HISTORY=false` to avoid downloading history.
+
+**Errors:** `400` session not started · `403` unauthorized · `409` not ready, sync disabled, or sync already running · `429` one attempt per session per minute or two concurrent globally · `501` unsupported engine or missing library extension · `503` provider snapshot could not be confirmed. No automatic retry.
+
 #### GET /api/sessions/:sessionId/contacts/blocked
 
 The contacts this account has blocked — the read half of the block/unblock endpoints. A bare array

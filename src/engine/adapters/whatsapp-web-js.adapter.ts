@@ -746,6 +746,10 @@ export class WhatsAppWebJsAdapter implements IWhatsAppEngine {
     return this.messaging.sendDocumentMessage(chatPageId(chatId), media);
   }
 
+  syncContacts(): Promise<void> {
+    throw new EngineNotSupportedError('syncContacts');
+  }
+
   getContacts(): Promise<Contact[]> {
     return this.contacts.getContacts();
   }

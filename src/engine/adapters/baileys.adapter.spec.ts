@@ -9671,6 +9671,39 @@ describe('BaileysAdapter contact + chat reads', () => {
     }
   });
 
+  it('manual-only contact mode imports the requested address book without importing history', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      BAILEYS_SYNC_HISTORY: 'false',
+      BAILEYS_SYNC_CONTACTS: 'manual',
+    });
+    try {
+      const adapter = await ready();
+      fakeSock.fire('contacts.upsert', [{ id: '628001@s.whatsapp.net', name: 'Automatic' }]);
+      expect(await adapter.getContacts()).toHaveLength(0);
+      const original = fakeSock.resyncAppState;
+      try {
+        fakeSock.resyncAppState = Object.assign(
+          jest.fn().mockImplementation(async (_names: unknown, _initial: unknown, strict: unknown) => {
+            if (strict === true)
+              fakeSock.fire('contacts.upsert', [{ id: '628222@s.whatsapp.net', name: 'Explicit snapshot' }]);
+            await Promise.resolve();
+          }),
+          { openwaStrictAddressbook: true },
+        );
+        await adapter.syncContacts();
+        expect(fakeSock.resyncAppState).toHaveBeenCalledWith(['critical_unblock_low'], true, true);
+        expect(await adapter.getContacts()).toEqual([expect.objectContaining({ name: 'Explicit snapshot' })]);
+        fakeSock.fire('contacts.upsert', [{ id: '628003@s.whatsapp.net', name: 'Automatic after sync' }]);
+        expect(await adapter.getContacts()).toHaveLength(1);
+      } finally {
+        fakeSock.resyncAppState = original;
+      }
+    } finally {
+      env.restore();
+    }
+  });
+
   it('titles a chat by the saved contact, not by what the history sync titled it, until the contact is deleted (#2498)', async () => {
     const id = '628222@s.whatsapp.net';
     const adapter = await ready();

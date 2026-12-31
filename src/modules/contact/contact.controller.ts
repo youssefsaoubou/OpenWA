@@ -85,6 +85,32 @@ export class ContactController {
   }
 
   @Capability(ApiKeyCapability.CONTACTS_READ)
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @Post('sync')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Refresh the saved WhatsApp address book without downloading message history (Baileys only)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'WhatsApp confirmed the address-book snapshot. Re-fetch the contact pages.',
+    type: ContactAckResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Session is not started.' })
+  @ApiResponse({ status: 403, description: 'Key is not authorized to refresh the full session address book.' })
+  @ApiResponse({ status: 409, description: 'Engine not ready, contact sync disabled or already running.' })
+  @ApiResponse({ status: 429, description: 'One manual refresh per session per minute, two concurrent globally.' })
+  @ApiResponse({ status: 501, description: 'Engine or installed library does not support explicit contact snapshots.' })
+  @ApiResponse({
+    status: 503,
+    description: 'WhatsApp did not confirm the address-book snapshot; existing contacts may be incomplete.',
+  })
+  async syncContacts(@Param('sessionId') sessionId: string) {
+    await this.contactService.syncContacts(sessionId);
+    return { success: true, message: 'WhatsApp address-book snapshot received' };
+  }
+
+  @Capability(ApiKeyCapability.CONTACTS_READ)
   @Get('profile-pictures')
   @ApiOperation({
     summary: 'Batch-resolve profile picture URLs for up to 50 contacts',

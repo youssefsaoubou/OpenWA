@@ -118,6 +118,8 @@ const ANY_THROW_SITE_RE = /(?:new EngineNotSupportedError|this\.unsupported)\(/;
  * an unlisted conditional site would otherwise register as a pseudo-method nothing reads.
  */
 const CONDITIONAL_THROW_SITES: Readonly<Record<string, string>> = {
+  'strict address-book refresh':
+    'Baileys syncContacts requires the installed patch to confirm the contact-only snapshot outcome; a missing patch answers 501 rather than reporting an unverified success',
   'postStatus(recipients: whatsapp-web.js cannot limit a status to a list of people, so leave them out)':
     'wwjs posts a status of every kind; it refuses only a request that carries recipients, because whatsapp-web.js has no way to limit a status to a list and would post it to the whole status-privacy audience of the account',
   'sendTextMessage(customPreview)':

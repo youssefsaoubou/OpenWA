@@ -33,7 +33,7 @@ All five SDKs expose the same fluent surface:
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `sessions`  | list, get, getConfig, updateConfig, getProxy, updateProxy, create, delete, start, stop, logout, forceKill, getQrCode, requestPairingCode, setOnlinePresence, stats                                                                                                                                                       |
 | `messages`  | list, sendText, sendImage/Video/Audio/Document/Sticker, sendAlbum, sendLocation, sendContact, sendTemplate, sendPoll, sendInteractive, reply, forward, clickButton, react, delete, editMessage, history, reactions, receipts, media, storeMedia, pin, unpin, star, votePoll, sendBulk, batchStatus, cancelBatch          |
-| `contacts`  | list, get, check, profilePicture, profilePictures, phone, lid, upsert, delete, block, unblock, listBlocked                                                                                                                                                                                                               |
+| `contacts`  | list, sync, get, check, profilePicture, profilePictures, phone, lid, upsert, delete, block, unblock, listBlocked                                                                                                                                                                                                         |
 | `groups`    | list, get, create, joinInfo, joinGroup, add/remove/promote/demoteParticipants, setSubject, setDescription, setMemberLabel, getGroupSettings, updateGroupSettings, leave, getPicture, setPicture, deletePicture, inviteCode, revokeInviteCode, getMembershipRequests, approveMembershipRequests, rejectMembershipRequests |
 | `webhooks`  | list, listAll, deliveryFailures, redriveDeliveryFailures, get, create, update, delete, test                                                                                                                                                                                                                              |
 | `chats`     | list, subscribePresence, getPresence, markRead, markUnread, archive, pin, mute, clearMessages, delete, sendState                                                                                                                                                                                                         |
@@ -195,6 +195,7 @@ Media bodies share the `SendMediaRequest` shape: `{ chatId, url? | base64?, mime
 
 | Method            | Signature                              | Description                                                                          |
 | ----------------- | -------------------------------------- | ------------------------------------------------------------------------------------ |
+| `sync`            | `sync(sessionId)`                      | Refresh Baileys saved contacts only, without history. **OPERATOR**                   |
 | `list`            | `list(sessionId, query?)`              | List contacts known to the session.                                                  |
 | `get`             | `get(sessionId, contactId)`            | Get details for a single contact by JID.                                             |
 | `check`           | `check(sessionId, number)`             | Check whether a phone number is registered on WhatsApp. **OPERATOR**                 |
@@ -584,6 +585,7 @@ Resources are accessed as properties on the client (e.g. `client.messages`). All
 
 | Method             | Signature                                                           | Description                                                                          |
 | ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `sync`             | `sync(session_id) -> SuccessResult`                                 | Refresh Baileys saved contacts only, without history. **OPERATOR**                   |
 | `list`             | `list(session_id, query=None) -> list[ContactRecord]`               | List contacts (`query`: `limit`, `offset`).                                          |
 | `get`              | `get(session_id, contact_id) -> ContactRecord`                      | Get one contact.                                                                     |
 | `check`            | `check(session_id, number) -> CheckNumberResponse`                  | Check whether a number is on WhatsApp. **OPERATOR**                                  |
@@ -948,6 +950,7 @@ All payloads are associative arrays; all listed methods are synchronous and retu
 
 | Method            | Signature                                                          | Description                                                                          |
 | ----------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `sync`            | `sync(string $sessionId): array`                                   | Refresh Baileys saved contacts only, without history. **OPERATOR**                   |
 | `list`            | `list(string $sessionId, array $query = []): array`                | List contacts.                                                                       |
 | `get`             | `get(string $sessionId, string $contactId): array`                 | Get one contact.                                                                     |
 | `check`           | `check(string $sessionId, string $number): array`                  | Check whether a number is on WhatsApp. **OPERATOR**                                  |

@@ -35,6 +35,9 @@ class ContactsResource:
     def list(self, session_id: str, query: ListContactsQuery | None = None) -> List[ContactRecord]:
         return self._http.request("GET", f"/api/sessions/{quote_segment(session_id)}/contacts", query=query)
 
+    def sync(self, session_id: str) -> SuccessResult:
+        return self._http.request("POST", f"/api/sessions/{quote_segment(session_id)}/contacts/sync")
+
     def get(self, session_id: str, contact_id: str) -> ContactRecord:
         return self._http.request("GET", f"/api/sessions/{quote_segment(session_id)}/contacts/{quote_segment(contact_id)}")
 

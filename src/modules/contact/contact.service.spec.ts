@@ -41,6 +41,19 @@ describe('ContactService', () => {
     await expect(makeService({ getContacts }).getContacts('s1')).resolves.toHaveLength(1000);
   });
 
+  it('explicit sync invalidates the cached contact walk', async () => {
+    const getContacts = jest
+      .fn()
+      .mockResolvedValueOnce([{ id: 'old@c.us' }])
+      .mockResolvedValueOnce([{ id: 'fresh@c.us' }]);
+    const syncContacts = jest.fn().mockResolvedValue(undefined);
+    const service = makeService({ getContacts, syncContacts });
+    await service.listContacts('s1', 0);
+    await service.syncContacts('s1');
+    await expect(service.listContacts('s1', 1)).resolves.toEqual([{ id: 'fresh@c.us' }]);
+    expect(syncContacts).toHaveBeenCalledTimes(1);
+  });
+
   it('applies limit/offset to the contacts list', async () => {
     const big = Array.from({ length: 50 }, (_, i) => ({ id: `${i}@c.us` }));
     const getContacts = jest.fn().mockResolvedValue(big);

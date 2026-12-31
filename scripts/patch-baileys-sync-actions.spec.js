@@ -339,3 +339,61 @@ test(
     assert.equal(source.split(RESYNC_REPLACE).length - 1 + (source.split(RESYNC_FIND).length - 1), 1);
   },
 );
+
+test('strict address-book refresh serializes its reset and fails without a confirmed version', async () => {
+  const name = 'critical_unblock_low';
+  let locked = false,
+    previous = { version: 4 },
+    state = previous,
+    confirmed = true;
+  const authState = {
+    keys: {
+      async get(type, ids) {
+        assert.equal(type, 'app-state-sync-version');
+        assert.deepEqual(ids, [name]);
+        return { [name]: state };
+      },
+      async set(value) {
+        assert.equal(locked, true);
+        state = value['app-state-sync-version'][name];
+      },
+    },
+  };
+  const mutex = {
+    async mutex(collection, work) {
+      assert.equal(collection, name);
+      locked = true;
+      try {
+        return await work();
+      } finally {
+        locked = false;
+      }
+    },
+  };
+  const sync = async (collection, initial) => {
+    assert.equal(locked, true);
+    assert.equal(collection, name);
+    assert.equal(initial, true);
+    assert.equal(state, null);
+    if (!confirmed) return undefined;
+    state = { version: 5 };
+    return state;
+  };
+  const resync = new Function(
+    'ev',
+    'appStateConnection',
+    'isAppStateConnectionActive',
+    'appStatePatchMutex',
+    'syncAppStateCollection',
+    'authState',
+    `${RESYNC_REPLACE}return resyncAppState;`,
+  )({ createBufferedFunction: fn => fn, emit() {} }, {}, () => true, mutex, sync, authState);
+  assert.equal(resync.openwaStrictAddressbook, true);
+  await resync([name], true, true);
+  assert.equal(state.version, 5);
+  previous = state;
+  confirmed = false;
+  await assert.rejects(resync([name], true, true), /did not confirm/);
+  assert.equal(state, previous);
+  await assert.rejects(resync(['regular'], true, true), /Invalid address-book refresh/);
+});
