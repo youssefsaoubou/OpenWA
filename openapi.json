@@ -9860,11 +9860,54 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "fresh",
+            "required": false,
+            "in": "query",
+            "description": "Force a new engine listing rather than reusing the short-lived listing for interactive searches",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "filter",
+            "required": false,
+            "in": "query",
+            "description": "Contact type, filtered before paging (default all)",
+            "schema": {
+              "enum": [
+                "all",
+                "saved",
+                "unsaved",
+                "blocked"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Case/accent-insensitive name, phone or explicit ID search (max 120 characters), across all visible contacts",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of contacts, windowed by limit/offset. A bare array — there is no envelope.",
+            "description": "Visible contacts filtered before limit/offset. A bare array; x-openwa-contacts-total contains the matching count.",
+            "headers": {
+              "x-openwa-contacts-total": {
+                "description": "Total matching contacts visible to this key, before paging",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -9877,7 +9920,7 @@
             }
           },
           "400": {
-            "description": "Session is not started",
+            "description": "Session is not started or search/filter/fresh is invalid",
             "content": {
               "application/json": {
                 "schema": {

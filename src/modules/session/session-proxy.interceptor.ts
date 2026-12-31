@@ -67,6 +67,7 @@ const RELAYED_RESPONSE_HEADERS = [
   // said: without these a forwarded 429 arrives with no indication of when to retry.
   // ProxyAwareThrottlerGuard sets the plain Retry-After that HTTP clients read; the base throttler
   // adds the per-tier Retry-After-<name> and X-RateLimit-* headers. All of them are relayed.
+  'x-openwa-contacts-total',
   'retry-after',
   'retry-after-short',
   'retry-after-medium',

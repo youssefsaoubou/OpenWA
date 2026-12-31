@@ -3017,10 +3017,15 @@ On Baileys the list is the saved address book: contacts with a name saved on the
 
 **Query parameters**
 
-| Name   | Type    | Required | Default | Description                                                                                           |
-| ------ | ------- | -------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| limit  | integer | No       | 1000    | Parsed with `parseInt(…,10)`; clamped to `[1, 1000]`. Omitted or non-finite values fall back to 1000. |
-| offset | integer | No       | 0       | Parsed with `parseInt(…,10)`; non-finite values fall back to 0, then truncated to `>= 0`.             |
+| Name   | Type    | Required | Default | Description                                                                                                              |
+| ------ | ------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| limit  | integer | No       | 1000    | Parsed with `parseInt(…,10)`; clamped to `[1, 1000]`. Omitted or non-finite values fall back to 1000.                    |
+| offset | integer | No       | 0       | Parsed with `parseInt(…,10)`; non-finite values fall back to 0, then truncated to `>= 0`.                                |
+| search | string  | No       | —       | Match name, push name, formatted phone number or explicit WhatsApp ID (case/accent-insensitive; maximum 120 characters). |
+| filter | string  | No       | all     | `all`, `saved`, `unsaved`, or `blocked`.                                                                                 |
+| fresh  | boolean | No       | false   | Force a fresh engine read. Search/filter requests otherwise reuse the short-lived listing.                               |
+
+Search and contact type filters apply after the API-key chat scope check and **before** pagination. The `x-openwa-contacts-total` response header reports the total matching visible contacts before limit/offset. A number-only search does not interpret privacy ID digits as phone numbers. Search is local to the available contacts; it neither downloads message history nor performs number lookups.
 
 **Response** `200` — bare `Contact[]` array
 
