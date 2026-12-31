@@ -105,8 +105,8 @@ A few refusals add a stable machine-readable `code`, so a client can branch with
 | `SESSION_LOGOUT_INCOMPLETE`         | `502`  | The engine did not confirm the logout; retryable                                                                                                     |
 | `SESSION_FORCE_KILL_INCOMPLETE`     | `502`  | The engine did not confirm the force-kill; its process may still be running                                                                          |
 | `SEND_PACING_LIMITED`               | `429`  | Send pacing refused the send; the body also carries `reason` (the rule) and `retryAfterSeconds`                                                      |
-| `CONTACT_SYNC_DISABLED`              | `409`  | Explicit contacts sync is disabled; set `BAILEYS_SYNC_CONTACTS=manual` or `true` to enable it                                                         |
-| `CONTACT_SYNC_BUSY`                  | `409`  | Another address-book sync is already running; wait for it to settle                                                                                   |
+| `CONTACT_SYNC_DISABLED`             | `409`  | Explicit contacts sync is disabled; set `BAILEYS_SYNC_CONTACTS=manual` or `true` to enable it                                                        |
+| `CONTACT_SYNC_BUSY`                 | `409`  | Another address-book sync is already running; wait for it to settle                                                                                  |
 | `ENGINE_PAGE_ERROR`                 | `500`  | whatsapp-web.js: WhatsApp Web rejected the operation in the page; the body also carries `pageError` and, when the page could read it, `build`        |
 | `ENGINE_PAGE_RELOADING`             | `409`  | whatsapp-web.js: WhatsApp Web is reloading its page; the request is safe to repeat, and the body also carries `retryAfterSeconds`                    |
 | `RESTART_DATABASE_NOT_STARTED`      | `409`  | The built-in PostgreSQL the restart starts did not start; nothing was stopped, and a configuration saved since boot was put back                     |
