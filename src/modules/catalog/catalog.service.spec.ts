@@ -121,6 +121,8 @@ describe('CatalogService', () => {
       const { svc } = makeService(undefined);
       expect(() => svc.getCollections('s1')).toThrow(NotFoundException);
       expect(() => svc.createCollection('s1', { name: 'Summer', productIds: ['prod-1'] })).toThrow(NotFoundException);
+      expect(() => svc.renameCollection('s1', 'c1', { name: 'Summer' })).toThrow(NotFoundException);
+      expect(() => svc.deleteCollection('s1', 'c1')).toThrow(NotFoundException);
     });
 
     it('rejects create, update and delete when there is no connected engine', async () => {

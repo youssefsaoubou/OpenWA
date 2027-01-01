@@ -2009,6 +2009,8 @@ export interface CatalogCapability {
   getCatalog(): Promise<Catalog | null>;
   getCatalogCollections(): Promise<{ id: string; name: string }[]>;
   createCatalogCollection(name: string, productIds: string[]): Promise<{ id: string; name: string }>;
+  renameCatalogCollection(id: string, name: string): Promise<{ id: string; name: string }>;
+  deleteCatalogCollection(id: string): Promise<void>;
 
   getProducts(options?: ProductQueryOptions): Promise<PaginatedProducts>;
 

@@ -14,6 +14,8 @@ describe('catalog compatibility HTTP contract', () => {
       updateProduct: jest.fn().mockResolvedValue({ id: 'p1', name: 'Mug' }),
       getCatalogCollections: jest.fn().mockResolvedValue([{ id: 'c1', name: 'Summer' }]),
       createCatalogCollection: jest.fn().mockResolvedValue({ id: 'c2', name: 'Winter' }),
+      renameCatalogCollection: jest.fn().mockResolvedValue({ id: 'c2', name: 'Spring' }),
+      deleteCatalogCollection: jest.fn().mockResolvedValue(undefined),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [CatalogController],
@@ -50,6 +52,7 @@ describe('catalog compatibility HTTP contract', () => {
       expect(engine.updateProduct).toHaveBeenLastCalledWith('p1', { ...fields, images: [png] });
       await request(app.getHttpServer() as Server)
         .get(base + '/collections')
+        .expect('x-openwa-collection-actions', 'rename,delete')
         .expect(200, [{ id: 'c1', name: 'Summer' }]);
       for (const productIds of [['p1', 'p1'], { p1: true }, [], [123]]) {
         await request(app.getHttpServer() as Server)
@@ -63,6 +66,37 @@ describe('catalog compatibility HTTP contract', () => {
         .send({ name: 'Winter', productIds: ['p1'] })
         .expect(201, { id: 'c2', name: 'Winter' });
       expect(engine.createCatalogCollection).toHaveBeenCalledWith('Winter', ['p1']);
+      for (const body of [
+        { name: '' },
+        { name: true },
+        { name: { bad: true } },
+        { name: '   ' },
+        { name: 'a'.repeat(31) },
+        { name: 'Spring', productIds: [] },
+      ]) {
+        await request(app.getHttpServer() as Server)
+          .put(base + '/collections/c2')
+          .send(body)
+          .expect(400);
+      }
+      await request(app.getHttpServer() as Server)
+        .put(base + '/collections/bad%2Fid')
+        .send({ name: 'Spring' })
+        .expect(400);
+      await request(app.getHttpServer() as Server)
+        .delete(base + '/collections/bad%2Fid')
+        .expect(400);
+      expect(engine.renameCatalogCollection).not.toHaveBeenCalled();
+      expect(engine.deleteCatalogCollection).not.toHaveBeenCalled();
+      await request(app.getHttpServer() as Server)
+        .put(base + '/collections/c2')
+        .send({ name: ' Spring ' })
+        .expect(200, { id: 'c2', name: 'Spring' });
+      expect(engine.renameCatalogCollection).toHaveBeenCalledWith('c2', 'Spring');
+      await request(app.getHttpServer() as Server)
+        .delete(base + '/collections/c2')
+        .expect(204);
+      expect(engine.deleteCatalogCollection).toHaveBeenCalledWith('c2');
     } finally {
       await app.close();
     }

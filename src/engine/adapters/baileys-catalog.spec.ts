@@ -14,6 +14,8 @@ import { EngineThrottledError } from '../../common/errors/engine-throttled.error
 
 type SockStub = {
   createOwnCollection: jest.Mock;
+  updateOwnCollection: jest.Mock;
+  deleteOwnCollection: jest.Mock;
   createOwnCatalog: jest.Mock;
   getCollections: jest.Mock;
   productCreate: jest.Mock;
@@ -231,6 +233,25 @@ describe('native catalog mutation', () => {
     await expect(catalog.createCatalogCollection('Set', ['two', 'one'])).resolves.toEqual({ id: 'c1', name: 'Set' });
     expect(createOwnCollection).toHaveBeenCalledWith('Set', ['two', 'one'], expect.stringMatching(/^\d+$/));
     await expect(catalog.createCatalogCollection('Other', ['one'])).rejects.toBeInstanceOf(EngineTransportError);
+  });
+
+  it('renames and deletes only a verified own collection, never a catalog product', async () => {
+    const getCollections = jest.fn().mockResolvedValue({ collections: [{ id: 'c1', name: 'Old' }] });
+    const updateOwnCollection = jest.fn().mockResolvedValueOnce('c1').mockResolvedValueOnce('different');
+    const deleteOwnCollection = jest.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const productDelete = jest.fn();
+    const { catalog } = build({ getCollections, updateOwnCollection, deleteOwnCollection, productDelete }, 500);
+    await expect(catalog.renameCatalogCollection('foreign', 'New')).rejects.toMatchObject({ status: 404 });
+    await expect(catalog.deleteCatalogCollection('foreign')).rejects.toMatchObject({ status: 404 });
+    expect(updateOwnCollection).not.toHaveBeenCalled();
+    expect(deleteOwnCollection).not.toHaveBeenCalled();
+    await expect(catalog.renameCatalogCollection('c1', 'New')).resolves.toEqual({ id: 'c1', name: 'New' });
+    expect(updateOwnCollection).toHaveBeenCalledWith('c1', 'New', expect.stringMatching(/^\d+$/));
+    await expect(catalog.deleteCatalogCollection('c1')).resolves.toBeUndefined();
+    expect(deleteOwnCollection).toHaveBeenCalledWith('c1', expect.stringMatching(/^\d+$/));
+    await expect(catalog.renameCatalogCollection('c1', 'New')).rejects.toBeInstanceOf(EngineTransportError);
+    await expect(catalog.deleteCatalogCollection('c1')).rejects.toBeInstanceOf(EngineTransportError);
+    expect(productDelete).not.toHaveBeenCalled();
   });
 
   const input = { name: 'Mug', price: 50, currency: 'MAD', images: [Buffer.from('photo')] };

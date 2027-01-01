@@ -875,6 +875,10 @@ export interface RedriveWebhookDeliveriesDto {
   limit?: number;
 }
 
+export interface RenameCollectionDto {
+  name: string;
+}
+
 export interface ReplyMessageDto {
   chatId: string;
   quotedMessageId: string;

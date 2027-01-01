@@ -3,7 +3,7 @@
 Three-way comparison of every capability: the **Baileys library** (`@whiskeysockets/baileys`
 7.3.1), the **whatsapp-web.js library** (1.34.8), and what **OpenWA actually exposes** through
 its adapter layer and REST API — including which "supported" cells only work because OpenWA patches
-the installed library. Coverage is total: all 125 `IWhatsAppEngine` methods (29.4), **all 185
+the installed library. Coverage is total: all 127 `IWhatsAppEngine` methods (29.4), **all 185
 Baileys + 81 whatsapp-web.js library methods** (29.5), all 36 + 31 library events (29.5.4), and all
 17 install-time patches (29.3). If it exists upstream or in OpenWA, it has a row here.
 
@@ -29,7 +29,7 @@ Statuses used in the tables:
 
 Two complementary views:
 
-- **29.4, the OpenWA contract view.** Rows are the 125 `IWhatsAppEngine` methods; use it to see
+- **29.4, the OpenWA contract view.** Rows are the 127 `IWhatsAppEngine` methods; use it to see
   what a REST caller gets per engine. Source of truth: `src/engine/engine-capability-matrix.ts`
   (per-cell `evidence` strings cite the exact library `file:symbol` inspected).
 - **29.5 — the full engine inventory.** Rows are **every method the installed libraries expose**,
@@ -41,14 +41,14 @@ Two complementary views:
 ## 29.2 Adapter architecture
 
 OpenWA never calls a WhatsApp library directly from a controller. Every session owns one engine
-instance behind the neutral `IWhatsAppEngine` interface (125 methods +
+instance behind the neutral `IWhatsAppEngine` interface (127 methods +
 `EngineEventCallbacks`), and all modules go through it:
 
 ```mermaid
 flowchart LR
     subgraph OpenWA["OpenWA"]
         API["REST API controllers"] --> SVC["Modules / services"]
-        SVC --> IF["IWhatsAppEngine - 125 methods"]
+        SVC --> IF["IWhatsAppEngine - 127 methods"]
         IF --> WA["WhatsAppWebJsAdapter"]
         IF --> BA["BaileysAdapter"]
         SVC --> STORE["OpenWA-side stores"]
@@ -240,7 +240,7 @@ opens `if (!channel) return false;` before its try, so its `false` conflates _ch
 _WhatsApp refused_, and the adapter answers 403 for both. That distinction is ours to make in our own
 adapter and involves no library change.
 
-## 29.4 Full capability matrix: the OpenWA contract view (125 methods)
+## 29.4 Full capability matrix: the OpenWA contract view (127 methods)
 
 Legend recap: **✅** supported · **✅🔧ⁿ** supported via OpenWA patch `🔧ⁿ` (29.3) ·
 **❌ gap** adapter-gap · **❌ lib** library-limitation. The **OpenWA REST** column reads from the caller's side: ✅ works whatever engine the
@@ -430,6 +430,8 @@ answers 501.
 | `getCatalog`              | ✅              | ❌ lib       | ⚠️ baileys only |
 | `getCatalogCollections`   | ✅              | ❌ lib       | ⚠️ baileys only |
 | `createCatalogCollection` | ✅              | ❌ lib       | ⚠️ baileys only |
+| `renameCatalogCollection` | ✅              | ❌ lib       | ⚠️ baileys only |
+| `deleteCatalogCollection` | ✅              | ❌ lib       | ⚠️ baileys only |
 | `getProducts`             | ✅              | ❌ lib       | ⚠️ baileys only |
 | `getProduct`              | ✅              | ❌ lib       | ⚠️ baileys only |
 | `deleteProduct`           | ✅              | ❌ lib       | ⚠️ baileys only |
@@ -454,9 +456,9 @@ answers 501.
 | `rejectCall`          | ✅              | ❌ lib       | ⚠️ baileys only |
 | `createCallLink`      | ✅              | ✅           | ✅              |
 
-**Totals:** 125 methods → 250 adapter cells: **215 ✅, 35 ❌** (2 adapter-gaps, 33
-library-limitations, 0 uncertain) across 34 methods. From the REST caller's side: **93** methods
-work on any engine (91 fully supported + 2 store-backed status reads), **22** are Baileys-only,
+**Totals:** 127 methods → 254 adapter cells: **217 ✅, 37 ❌** (2 adapter-gaps, 35
+library-limitations, 0 uncertain) across 36 methods. From the REST caller's side: **93** methods
+work on any engine (91 fully supported + 2 store-backed status reads), **24** are Baileys-only,
 **9** are wwjs-only (the 2 store-backed rows excluded); `sendCatalog`, unavailable on both engines,
 is not exposed. Four of the 93 (`probeLiveness`, `getPhoneNumber`, `getPushName`, `checkNumberExists`) are ⚙️
 internal and have no route.
@@ -960,7 +962,7 @@ adapter boundary — none silently stubs.
 | `getContactStatuses`    | lib   | Same as above.                                                                                                                                                                                                                                                                                                                                    |
 | `sendCatalog`           | lib   | `AnyMessageContent` (`Types/Message.d.ts`) has only `{product}` (single product); the catalog CRUD nodes (`Socket/business.js`) mutate the catalog, they don't send it.                                                                                                                                                                           |
 
-### 29.6.2 wwjs adapter (23 cells)
+### 29.6.2 wwjs adapter (25 cells)
 
 | Method                     | Cause | What's missing (evidence)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | -------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -975,6 +977,8 @@ adapter boundary — none silently stubs.
 | `getCatalog`               | lib   | No `Client.getCatalog` in `index.d.ts` (0 hits); `Product`/`Order` are inbound-only parsers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `getCatalogCollections`    | lib   | No public whatsapp-web.js catalog collections API.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `createCatalogCollection`  | lib   | No public whatsapp-web.js collection mutation method.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `renameCatalogCollection`  | lib   | No public whatsapp-web.js collection mutation API.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `deleteCatalogCollection`  | lib   | No public whatsapp-web.js collection mutation API.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `createProduct`            | lib   | No public whatsapp-web.js catalog mutation method.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `updateProduct`            | lib   | No public whatsapp-web.js catalog mutation method.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `deleteProduct`            | lib   | No public whatsapp-web.js catalog mutation method.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -1683,16 +1687,16 @@ adapter boundary — none silently stubs.
 Recomputed from `engine-capability-matrix.ts`, `upstream-surface.snapshot.json`, and a scan of the
 adapter sources — re-derive the same way when anything changes:
 
-- **125** interface methods → **250** adapter cells: **215 ✅** / **35 ❌** (2 adapter-gaps, 33
-  library-limitations, 0 uncertain), spanning **34** methods.
-- Of the 215 ✅ cells, **7 wwjs cells carry an explicit patch dependency** (4 × 🔧² status send,
+- **127** interface methods → **254** adapter cells: **217 ✅** / **37 ❌** (2 adapter-gaps, 35
+  library-limitations, 0 uncertain), spanning **36** methods.
+- Of the 217 ✅ cells, **7 wwjs cells carry an explicit patch dependency** (4 × 🔧² status send,
   1 × 🔧³ channel link preview, 1 × 🔧⁴ ready-sync (`initialize`, which also needs 🔧¹⁸), 1 × 🔧¹⁸
   signed-out login page (`requestPairingCode`)) and no baileys cell does;
   neither column carries a column-wide patch, and five
   cross-cutting Baileys patches (🔧¹² pairing guards, 🔧¹⁵ status stanza ack, 🔧¹⁶ event buffer merges, 🔧²³ receipts,
   🔧²⁶ AI agent mark)
   apply across sessions rather than to single interface rows.
-- REST caller's view: **93** engine-neutral (91 + 2 store-backed status reads), **22** Baileys-only,
+- REST caller's view: **93** engine-neutral (91 + 2 store-backed status reads), **24** Baileys-only,
   **9** wwjs-only; `sendCatalog` (unavailable on both engines) is not exposed; four of the 93
   (`probeLiveness`, `getPhoneNumber`, `getPushName`, `checkNumberExists`) are ⚙️ internal and have no route.
 - Full engine inventory (29.5), split by the exposure legend rather than lumped: Baileys **185**

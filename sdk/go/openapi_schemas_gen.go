@@ -797,6 +797,10 @@ type OpenAPIRedriveWebhookDeliveriesDto struct {
 	Limit     *int64    `json:"limit,omitempty"`
 }
 
+type OpenAPIRenameCollectionDto struct {
+	Name string `json:"name"`
+}
+
 type OpenAPIReplyMessageDto struct {
 	ChatID          string    `json:"chatId"`
 	QuotedMessageID string    `json:"quotedMessageId"`

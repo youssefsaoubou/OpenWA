@@ -1135,6 +1135,14 @@ export class WhatsAppWebJsAdapter implements IWhatsAppEngine {
     return Promise.reject(new EngineNotSupportedError('createCatalogCollection'));
   }
 
+  renameCatalogCollection(): Promise<never> {
+    return Promise.reject(new EngineNotSupportedError('renameCatalogCollection'));
+  }
+
+  deleteCatalogCollection(): Promise<never> {
+    return Promise.reject(new EngineNotSupportedError('deleteCatalogCollection'));
+  }
+
   createProduct(input: CatalogProductCreate): Promise<Product> {
     return this.catalog.createProduct(input);
   }

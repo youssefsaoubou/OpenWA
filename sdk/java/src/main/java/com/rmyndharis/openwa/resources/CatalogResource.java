@@ -7,6 +7,7 @@ import com.rmyndharis.openwa.http.HttpMethod;
 import com.rmyndharis.openwa.model.CatalogInfo;
 import com.rmyndharis.openwa.model.CatalogCollection;
 import com.rmyndharis.openwa.model.CreateCatalogCollectionRequest;
+import com.rmyndharis.openwa.model.RenameCatalogCollectionRequest;
 import java.util.List;
 import com.rmyndharis.openwa.model.CreateCatalogProductRequest;
 import com.rmyndharis.openwa.model.UpdateCatalogProductRequest;
@@ -46,6 +47,14 @@ public final class CatalogResource {
 
     public CatalogCollection createCollection(String sessionId, CreateCatalogCollectionRequest body) {
         return client.request(HttpMethod.POST, "/api/sessions/" + encodeSegment(sessionId) + "/catalog/collections", null, body, CatalogCollection.class);
+    }
+
+    public CatalogCollection renameCollection(String sessionId, String collectionId, RenameCatalogCollectionRequest body) {
+        return client.request(HttpMethod.PUT, "/api/sessions/" + encodeSegment(sessionId) + "/catalog/collections/" + encodeSegment(collectionId), null, body, CatalogCollection.class);
+    }
+
+    public void deleteCollection(String sessionId, String collectionId) {
+        client.requestVoid(HttpMethod.DELETE, "/api/sessions/" + encodeSegment(sessionId) + "/catalog/collections/" + encodeSegment(collectionId), null, null);
     }
 
     /**

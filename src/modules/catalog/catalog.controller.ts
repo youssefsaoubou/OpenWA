@@ -1,8 +1,8 @@
-import { Controller, Get, Post, Put, Delete, HttpCode, Param, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, HttpCode, Header, Param, Body, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
 import { CatalogService } from './catalog.service';
-import { CatalogCollectionDto, CreateCollectionDto } from './dto/create-collection.dto';
+import { CatalogCollectionDto, CreateCollectionDto, RenameCollectionDto } from './dto/create-collection.dto';
 import { SendProductDto, ProductQueryDto } from './dto/send-product.dto';
 import { Capability, ChatScoped, RequireRole } from '../auth/decorators/auth.decorators';
 import { ApiKeyCapability } from '../auth/api-key-permissions';
@@ -25,8 +25,19 @@ export class CatalogController {
 
   @Capability(ApiKeyCapability.CATALOG_READ)
   @Get('catalog/collections')
+  @Header('x-openwa-collection-actions', 'rename,delete')
   @ApiOperation({ summary: 'List collections in the linked business catalog (Baileys only)' })
-  @ApiResponse({ status: 200, description: 'Catalog collection IDs and names.', type: [CatalogCollectionDto] })
+  @ApiResponse({
+    status: 200,
+    description: 'Catalog collection IDs and names.',
+    type: [CatalogCollectionDto],
+    headers: {
+      'x-openwa-collection-actions': {
+        description: 'Supported collection mutations',
+        schema: { type: 'string', example: 'rename,delete' },
+      },
+    },
+  })
   @ApiResponse({ status: 403, description: CATALOG_REFUSED_403 })
   @ApiResponse({ status: 404, description: SESSION_NOT_STARTED_404 })
   @ApiResponse({ status: 409, description: ENGINE_NOT_READY_409 })
@@ -50,6 +61,43 @@ export class CatalogController {
   @ApiResponse({ status: 503, description: 'Refresh and check collections before retrying.' })
   createCollection(@Param('sessionId') sessionId: string, @Body() dto: CreateCollectionDto) {
     return this.catalogService.createCollection(sessionId, dto);
+  }
+
+  @Capability(ApiKeyCapability.CATALOG_WRITE, ApiKeyCapability.CATALOG_READ)
+  @Put('catalog/collections/:collectionId')
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @ApiOperation({ summary: 'Rename an existing collection without changing its products (Baileys only)' })
+  @ApiResponse({ status: 200, description: 'WhatsApp confirmed the new collection name.', type: CatalogCollectionDto })
+  @ApiResponse({ status: 400, description: 'Invalid collection ID or name.' })
+  @ApiResponse({ status: 403, description: CATALOG_REFUSED_403 })
+  @ApiResponse({ status: 404, description: 'Collection not found in the linked catalog. ' + SESSION_NOT_STARTED_404 })
+  @ApiResponse({ status: 409, description: 'Engine not ready or another catalog mutation is in progress.' })
+  @ApiResponse({ status: 429, description: 'WhatsApp rate limit.' })
+  @ApiResponse({ status: 501, description: 'Unsupported engine.' })
+  @ApiResponse({ status: 503, description: 'Refresh and check collections before retrying.' })
+  renameCollection(
+    @Param('sessionId') sessionId: string,
+    @Param('collectionId') id: string,
+    @Body() dto: RenameCollectionDto,
+  ) {
+    return this.catalogService.renameCollection(sessionId, id, dto);
+  }
+
+  @Capability(ApiKeyCapability.CATALOG_WRITE, ApiKeyCapability.CATALOG_READ)
+  @Delete('catalog/collections/:collectionId')
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Delete a collection, keeping all catalog products (Baileys only)' })
+  @ApiResponse({ status: 204, description: 'WhatsApp confirmed deletion of the collection only.' })
+  @ApiResponse({ status: 400, description: 'Invalid collection ID.' })
+  @ApiResponse({ status: 403, description: CATALOG_REFUSED_403 })
+  @ApiResponse({ status: 404, description: 'Collection not found in the linked catalog. ' + SESSION_NOT_STARTED_404 })
+  @ApiResponse({ status: 409, description: 'Engine not ready or another catalog mutation is in progress.' })
+  @ApiResponse({ status: 429, description: 'WhatsApp rate limit.' })
+  @ApiResponse({ status: 501, description: 'Unsupported engine.' })
+  @ApiResponse({ status: 503, description: 'Refresh and check collections before retrying.' })
+  async deleteCollection(@Param('sessionId') sessionId: string, @Param('collectionId') id: string) {
+    await this.catalogService.deleteCollection(sessionId, id);
   }
 
   @Capability(ApiKeyCapability.CATALOG_READ)

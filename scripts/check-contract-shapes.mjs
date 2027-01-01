@@ -152,6 +152,7 @@ const MAPPINGS = {
     InteractiveButton: 'InteractiveButtonDto',
     SendProductRequest: 'SendProductDto',
     CreateCatalogCollectionRequest: 'CreateCollectionDto',
+    RenameCatalogCollectionRequest: 'RenameCollectionDto',
     CatalogCollection: 'CatalogCollectionDto',
     CreateCatalogProductRequest: 'CreateProductDto',
     UpdateCatalogProductRequest: 'UpdateProductDto',
@@ -257,11 +258,11 @@ const MAPPINGS = {
  * not: a floor left below its mapping let that many pairs be dropped with nothing failing.
  */
 const MINIMUM_MAPPED = {
-  'sdk/javascript/src/types.ts': 136,
+  'sdk/javascript/src/types.ts': 137,
   'dashboard/src/services/api.ts': 25,
-  'sdk/python/openwa/types.py': 147,
-  'sdk/go': 152,
-  'sdk/java': 153,
+  'sdk/python/openwa/types.py': 148,
+  'sdk/go': 153,
+  'sdk/java': 154,
 };
 
 /** Known drift, deliberately not gated yet — each line is a to-adjudicate follow-up. */
@@ -464,6 +465,7 @@ const PYTHON_MAPPING = {
   InteractiveButton: 'InteractiveButtonDto',
   SendProductRequest: 'SendProductDto',
   CreateCatalogCollectionRequest: 'CreateCollectionDto',
+  RenameCatalogCollectionRequest: 'RenameCollectionDto',
   CatalogCollection: 'CatalogCollectionDto',
   CreateCatalogProductRequest: 'CreateProductDto',
   UpdateCatalogProductRequest: 'UpdateProductDto',
@@ -618,6 +620,7 @@ const GO_MAPPING = {
   InteractiveButton: 'InteractiveButtonDto',
   SendProductRequest: 'SendProductDto',
   CreateCatalogCollectionRequest: 'CreateCollectionDto',
+  RenameCatalogCollectionRequest: 'RenameCollectionDto',
   CatalogCollection: 'CatalogCollectionDto',
   CreateCatalogProductRequest: 'CreateProductDto',
   UpdateCatalogProductRequest: 'UpdateProductDto',
@@ -776,6 +779,7 @@ const JAVA_MAPPING = {
   InteractiveButton: 'InteractiveButtonDto',
   SendProductRequest: 'SendProductDto',
   CreateCatalogCollectionRequest: 'CreateCollectionDto',
+  RenameCatalogCollectionRequest: 'RenameCollectionDto',
   CatalogCollection: 'CatalogCollectionDto',
   CreateCatalogProductRequest: 'CreateProductDto',
   UpdateCatalogProductRequest: 'UpdateProductDto',

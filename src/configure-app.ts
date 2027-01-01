@@ -209,6 +209,7 @@ export function configureApp(app: INestApplication, options: ConfigureAppOptions
     // can actually read them, plus the plain `Retry-After` (added by the guard, or by IngressService
     // for the instance bucket), which is not CORS-safelisted either.
     exposedHeaders: [
+      'X-OpenWA-Collection-Actions',
       'X-RateLimit-Limit-short',
       'X-RateLimit-Remaining-short',
       'X-RateLimit-Reset-short',

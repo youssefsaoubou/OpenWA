@@ -71,6 +71,10 @@ type CreateCatalogCollectionRequest struct {
 	ProductIDs []string `json:"productIds"`
 }
 
+type RenameCatalogCollectionRequest struct {
+	Name string `json:"name"`
+}
+
 // UpdateCatalogProductRequest keeps existing photos when ImagesBase64 is omitted.
 type UpdateCatalogProductRequest struct {
 	Name         string   `json:"name"`

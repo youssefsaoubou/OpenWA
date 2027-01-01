@@ -172,6 +172,17 @@ export const CURATED_CAPABILITY_EXCEPTIONS: Record<string, MethodCapability> = {
     baileys: { status: 'supported' },
     evidence: 'scripts/patch-baileys-own-catalog.js adds the own-business create collection mutation.',
   },
+  renameCatalogCollection: {
+    wwjs: { status: 'not-available', rootCause: 'library-limitation' },
+    baileys: { status: 'supported' },
+    evidence: 'scripts/patch-baileys-own-catalog.js backports the own-business collection name mutation from Baileys.',
+  },
+  deleteCatalogCollection: {
+    wwjs: { status: 'not-available', rootCause: 'library-limitation' },
+    baileys: { status: 'supported' },
+    evidence:
+      'scripts/patch-baileys-own-catalog.js backports the own-business collection deletion mutation, not product deletion.',
+  },
   createProduct: {
     wwjs: { status: 'not-available', rootCause: 'library-limitation' },
     baileys: { status: 'supported' },

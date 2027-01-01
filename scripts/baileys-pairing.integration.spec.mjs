@@ -580,6 +580,14 @@ test(
       const { access_token, doc_id, variables } = JSON.parse(body);
       sent.push([String(url), access_token, doc_id, variables]);
       if (variables.input?.product) return Response.json({ data: { xfb_whatsapp_catalog_edit_product: { product } } });
+      if (doc_id === '24486970300891371')
+        return Response.json({
+          data: {
+            xfb_whatsapp_catalog_update_collection: { collection: { id: 'c2', status_info: { status: 'PENDING' } } },
+          },
+        });
+      if (doc_id === '29970196299234260')
+        return Response.json({ data: { xfb_whatsapp_catalog_delete_collections: { success: true } } });
       if (variables.input?.collection) {
         return Response.json({ data: { xfb_whatsapp_catalog_create_collection: { collection: { id: 'c2' } } } });
       }
@@ -644,6 +652,30 @@ test(
           },
         },
       ],
+    ]);
+    assert.equal(await sock.updateOwnCollection('c2', 'Renamed', '123'), 'c2');
+    assert.deepEqual(sent.at(-1), [
+      'https://graph.facebook.com/graphql',
+      'fixture-token',
+      '24486970300891371',
+      {
+        input: {
+          collection: { id: 'c2', name: 'Renamed', biz_jid: own, catalog_session_id: '123' },
+          actor_id: 'fixture-actor',
+        },
+      },
+    ]);
+    assert.equal(await sock.deleteOwnCollection('c2', '123'), true);
+    assert.deepEqual(sent.at(-1), [
+      'https://graph.facebook.com/graphql',
+      'fixture-token',
+      '29970196299234260',
+      {
+        input: {
+          collections: { collection_ids: ['c2'], biz_jid: own, catalog_session_id: '123' },
+          actor_id: 'fixture-actor',
+        },
+      },
     ]);
     await sock.productUpdate('p1', { name: 'Tea', images: [], originalImageUrls: page.products[0].originalImageUrls });
     assert.deepEqual(

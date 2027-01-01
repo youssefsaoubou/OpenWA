@@ -742,6 +742,10 @@ public final class OpenApiSchemas {
         Long limit
     ) {}
 
+    public record RenameCollectionDto(
+        String name
+    ) {}
+
     public record ReplyMessageDto(
         String chatId,
         String quotedMessageId,
