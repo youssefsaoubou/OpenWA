@@ -1741,6 +1741,10 @@ export interface CreateCatalogCollectionRequest {
   productIds: string[];
 }
 
+export interface RenameCatalogCollectionRequest {
+  name: string;
+}
+
 export interface UpdateCatalogProductRequest {
   name: string;
   price: number;

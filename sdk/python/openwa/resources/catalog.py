@@ -16,6 +16,7 @@ from ..types import (
     CatalogInfo,
     CatalogCollection,
     CreateCatalogCollectionRequest,
+    RenameCatalogCollectionRequest,
     CreateCatalogProductRequest,
     UpdateCatalogProductRequest,
     CatalogProduct,
@@ -42,6 +43,12 @@ class CatalogResource:
 
     def create_collection(self, session_id: str, body: CreateCatalogCollectionRequest) -> CatalogCollection:
         return self._http.request("POST", f"/api/sessions/{quote_segment(session_id)}/catalog/collections", body=body)
+
+    def rename_collection(self, session_id: str, collection_id: str, body: RenameCatalogCollectionRequest) -> CatalogCollection:
+        return self._http.request("PUT", f"/api/sessions/{quote_segment(session_id)}/catalog/collections/{quote_segment(collection_id)}", body=body)
+
+    def delete_collection(self, session_id: str, collection_id: str) -> None:
+        self._http.request("DELETE", f"/api/sessions/{quote_segment(session_id)}/catalog/collections/{quote_segment(collection_id)}")
 
     def products(
         self, session_id: str, query: CatalogProductsQuery | None = None

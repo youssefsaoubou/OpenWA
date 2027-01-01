@@ -27,6 +27,15 @@ export class CreateCollectionDto {
   productIds!: string[];
 }
 
+export class RenameCollectionDto {
+  @ApiProperty({ maxLength: 30, example: 'New arrivals' })
+  @ToStrictString()
+  @IsString()
+  @MaxLength(30)
+  @Matches(/\S/)
+  name!: string;
+}
+
 export class CatalogCollectionDto {
   @ApiProperty()
   id!: string;

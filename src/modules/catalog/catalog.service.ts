@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { EngineRegistry } from '../../engine/engine-registry.service';
-import { CreateCollectionDto } from './dto/create-collection.dto';
+import { CreateCollectionDto, RenameCollectionDto } from './dto/create-collection.dto';
 import type {
   Catalog,
   Product,
@@ -33,6 +33,23 @@ export class CatalogService {
     return this.engines
       .require(sessionId, () => new NotFoundException(`Session ${sessionId} not found or not connected`))
       .createCatalogCollection(dto.name.trim(), dto.productIds);
+  }
+
+  private collectionId(id: string): string {
+    if (!id || id.length > 255 || !/^[A-Za-z0-9_-]+$/.test(id)) throw new BadRequestException('Invalid collection id');
+    return id;
+  }
+
+  renameCollection(sessionId: string, id: string, dto: RenameCollectionDto) {
+    return this.engines
+      .require(sessionId, () => new NotFoundException(`Session ${sessionId} not found or not connected`))
+      .renameCatalogCollection(this.collectionId(id), dto.name.trim());
+  }
+
+  deleteCollection(sessionId: string, id: string) {
+    return this.engines
+      .require(sessionId, () => new NotFoundException(`Session ${sessionId} not found or not connected`))
+      .deleteCatalogCollection(this.collectionId(id));
   }
 
   async getCatalog(sessionId: string): Promise<Catalog | null> {

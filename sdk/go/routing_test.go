@@ -162,6 +162,8 @@ func TestRouting(t *testing.T) {
 
 		{"Catalog.Info", func(c *Client) { c.Catalog.Info(ctx, "s1") }, "GET", "/api/sessions/s1/catalog"},
 		{"Catalog.Collections", func(c *Client) { c.Catalog.Collections(ctx, "s1") }, "GET", "/api/sessions/s1/catalog/collections"},
+		{"Catalog.RenameCollection", func(c *Client) { c.Catalog.RenameCollection(ctx, "s1", "c1", RenameCatalogCollectionRequest{}) }, "PUT", "/api/sessions/s1/catalog/collections/c1"},
+		{"Catalog.DeleteCollection", func(c *Client) { c.Catalog.DeleteCollection(ctx, "s1", "c1") }, "DELETE", "/api/sessions/s1/catalog/collections/c1"},
 		{"Catalog.CreateCollection", func(c *Client) { c.Catalog.CreateCollection(ctx, "s1", CreateCatalogCollectionRequest{}) }, "POST", "/api/sessions/s1/catalog/collections"},
 		{"Catalog.Products", func(c *Client) { c.Catalog.Products(ctx, "s1", nil) }, "GET", "/api/sessions/s1/catalog/products"},
 		{"Catalog.Product", func(c *Client) { c.Catalog.Product(ctx, "s1", "p1") }, "GET", "/api/sessions/s1/catalog/products/p1"},

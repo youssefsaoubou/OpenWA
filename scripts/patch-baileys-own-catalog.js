@@ -97,6 +97,25 @@ const COLLECTION_CREATE_REPLACE = `        // WAWebBizCatalogManagementCreateCol
         },
         getCollections,`;
 
+// Backport only the own-business collection rename/delete mutations from Baileys
+// bf79391e4bf26f739551071e3662e08647f9c642 (MIT), packages/baileys/src/Socket/business.ts
+// and packages/proto/data/mex.json. No product mutation is used for collection deletion.
+const COLLECTION_MUTATION_FIND = `        productCreate,`;
+const COLLECTION_MUTATION_REPLACE = `        updateOwnCollection: async (id, name, sessionId) => {
+            const result = await businessGraphQL.executeCatalogMutation('24486970300891371', {
+                collection: { id, name, biz_jid: catalogJid(), catalog_session_id: sessionId }
+            });
+            const collection = result.xfb_whatsapp_catalog_update_collection?.collection;
+            return collection?.status_info?.status ? collection.id : undefined;
+        },
+        deleteOwnCollection: async (id, sessionId) => {
+            const result = await businessGraphQL.executeCatalogMutation('29970196299234260', {
+                collections: { collection_ids: [id], biz_jid: catalogJid(), catalog_session_id: sessionId }
+            });
+            return result.xfb_whatsapp_catalog_delete_collections?.success === true;
+        },
+        productCreate,`;
+
 // The native parser keeps only the thumbnail and original of the first image. Retain the
 // ordered originals for edits, including missing entries so an incomplete set fails closed.
 const MEDIA_FIND = `    const image = product.media?.images?.[0];
@@ -120,6 +139,7 @@ const FILES = [
       ['collections', COLLECTIONS_FIND, COLLECTIONS_REPLACE],
       ['create', CREATE_FIND, CREATE_REPLACE],
       ['createCollection', COLLECTION_CREATE_FIND, COLLECTION_CREATE_REPLACE],
+      ['collectionMutation', COLLECTION_MUTATION_FIND, COLLECTION_MUTATION_REPLACE],
       ['reuseImages', UPDATE_FIND, UPDATE_REPLACE],
     ],
   ],

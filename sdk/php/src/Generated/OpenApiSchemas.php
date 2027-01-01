@@ -226,6 +226,8 @@ namespace OpenWA\Generated;
  * @psalm-type ReadinessResponseDto = array{status: string, details: array<string, array<string, mixed>>}
  * @phpstan-type RedriveWebhookDeliveriesDto array{sessionId?: string, webhookId?: string, ids?: list<string>, limit?: int}
  * @psalm-type RedriveWebhookDeliveriesDto = array{sessionId?: string, webhookId?: string, ids?: list<string>, limit?: int}
+ * @phpstan-type RenameCollectionDto array{name: string}
+ * @psalm-type RenameCollectionDto = array{name: string}
  * @phpstan-type ReplyMessageDto array{chatId: string, quotedMessageId: string, text: string, mentions?: list<string>}
  * @psalm-type ReplyMessageDto = array{chatId: string, quotedMessageId: string, text: string, mentions?: list<string>}
  * @phpstan-type RequestPairingCodeDto array{phoneNumber: string}

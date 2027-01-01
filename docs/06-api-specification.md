@@ -4422,9 +4422,21 @@ Create a named collection using existing products from the linked business. Bail
 { "name": "Summer", "productIds": ["123", "456"] }
 ```
 
-Returns HTTP 201 with the new collection ID and name. No separate collection update/delete operation is exposed. If the request outcome is uncertain, check collections before retrying; the gateway does not automatically replay a mutation.
+Returns HTTP 201 with the new collection ID and name. Use the collection PUT and DELETE routes below to rename or remove a collection without changing products. If the request outcome is uncertain, check collections before retrying; the gateway does not automatically replay a mutation.
 
 **Errors:** `400` invalid fields · `403` rejected or unauthorized · `404` session or product not found · `409` not ready or pending mutation · `429` rate limited · `501` unsupported engine · `503` unknown outcome; reload before retrying.
+
+#### PUT /api/sessions/:sessionId/catalog/collections/:collectionId
+
+Rename an existing collection. Body: `{"name":"New arrivals"}` (nonblank, 1–30 characters). The collection ID must be 1–255 alphanumeric, underscore or hyphen characters and must be returned by the linked account's collections list. Returns 200 with `{id,name}` only when WhatsApp confirms the same collection. Products and membership are unchanged. Requires Baileys, OPERATOR and both catalog read/write capabilities.
+
+**Errors:** `400` invalid fields · `403` rejected or unauthorized · `404` session or collection not found · `409` not ready or pending mutation · `429` rate limited · `501` unsupported engine · `503` unknown outcome; reload before retrying.
+
+#### DELETE /api/sessions/:sessionId/catalog/collections/:collectionId
+
+Remove one collection from the linked account, keeping its products in the business catalog. No request body. Same ID validation and authorization as rename. Returns 204 only on explicit provider confirmation. The collection listing on compatible Engine builds returns `x-openwa-collection-actions: rename,delete`; absent header means do not assume these operations exist. Refresh the list before attempting another mutation; no automatic client retry.
+
+**Errors:** `400` invalid fields · `403` rejected or unauthorized · `404` session or collection not found · `409` not ready or pending mutation · `429` rate limited · `501` unsupported engine · `503` unknown outcome; reload before retrying.
 
 #### DELETE /api/sessions/:sessionId/catalog/products/:productId
 

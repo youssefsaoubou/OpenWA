@@ -15,6 +15,7 @@ import type {
   CatalogInfo,
   CatalogCollection,
   CreateCatalogCollectionRequest,
+  RenameCatalogCollectionRequest,
   CatalogProduct,
   CatalogProductsQuery,
   PaginatedProducts,
@@ -46,6 +47,14 @@ export class CatalogResource {
   /** Create a collection of owned products. */
   createCollection(sessionId: string, body: CreateCatalogCollectionRequest): Promise<CatalogCollection> {
     return this.client.request<CatalogCollection>({method:'POST',path:`/api/sessions/${encodeSegment(sessionId)}/catalog/collections`,body});
+  }
+
+  renameCollection(sessionId: string, collectionId: string, body: RenameCatalogCollectionRequest): Promise<CatalogCollection> {
+    return this.client.request<CatalogCollection>({method:'PUT',path:`/api/sessions/${encodeSegment(sessionId)}/catalog/collections/${encodeSegment(collectionId)}`,body});
+  }
+
+  deleteCollection(sessionId: string, collectionId: string): Promise<void> {
+    return this.client.request<void>({method:'DELETE',path:`/api/sessions/${encodeSegment(sessionId)}/catalog/collections/${encodeSegment(collectionId)}`});
   }
 
   /**

@@ -154,6 +154,40 @@ export class BaileysCatalog {
     });
   }
 
+  private async ownCollection(socket: WASocket, id: string, deadline: number) {
+    const { collections } = await this.bounded(
+      () => this.sock(socket).getCollections(this.host.normalizedSelfJid()),
+      deadline,
+    );
+    if (!collections.some(collection => collection.id === id)) {
+      throw new NotFoundException('Collection not found in the connected account catalog');
+    }
+    if (Date.now() >= deadline) throw new EngineTransportError('Catalog lookup exceeded the request budget');
+    return this.sock(socket);
+  }
+
+  renameCatalogCollection(id: string, name: string) {
+    return this.mutate('Renaming the catalog collection', async (socket, deadline) => {
+      const current = (await this.ownCollection(socket, id, deadline)) as WASocket & {
+        updateOwnCollection(id: string, name: string, session: string): Promise<unknown>;
+      };
+      const confirmedId = await current.updateOwnCollection(id, name, String(randomInt(2 ** 31)));
+      if (confirmedId !== id) throw new EngineTransportError('WhatsApp did not confirm the collection rename');
+      return { id, name };
+    });
+  }
+
+  deleteCatalogCollection(id: string): Promise<void> {
+    return this.mutate('Deleting the catalog collection', async (socket, deadline) => {
+      const current = (await this.ownCollection(socket, id, deadline)) as WASocket & {
+        deleteOwnCollection(id: string, session: string): Promise<boolean>;
+      };
+      if ((await current.deleteOwnCollection(id, String(randomInt(2 ** 31)))) !== true) {
+        throw new EngineTransportError('WhatsApp did not confirm collection deletion');
+      }
+    });
+  }
+
   async getCatalog(): Promise<Catalog | null> {
     const { collections, jid } = await this.readCollections();
     const first = collections[0];

@@ -46,6 +46,17 @@ class CatalogResource
         return $this->http->requestArray('POST', "/api/sessions/{$this->http->encodeSegment($sessionId)}/catalog/collections", [], $body);
     }
 
+    /** @param array<string,mixed> $body @return array<string,mixed> */
+    public function renameCollection(string $sessionId, string $collectionId, array $body): array
+    {
+        return $this->http->requestArray('PUT', "/api/sessions/{$this->http->encodeSegment($sessionId)}/catalog/collections/{$this->http->encodeSegment($collectionId)}", [], $body);
+    }
+
+    public function deleteCollection(string $sessionId, string $collectionId): void
+    {
+        $this->http->request('DELETE', "/api/sessions/{$this->http->encodeSegment($sessionId)}/catalog/collections/{$this->http->encodeSegment($collectionId)}");
+    }
+
     /**
      * List catalog products (paginated). Returns a page shaped
      * {products: list, pagination: {page, limit, total, totalPages}} — iterate over the `products`

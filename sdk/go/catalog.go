@@ -36,6 +36,19 @@ func (s *CatalogService) CreateCollection(ctx context.Context, sessionID string,
 	return &out, nil
 }
 
+func (s *CatalogService) RenameCollection(ctx context.Context, sessionID, collectionID string, body RenameCatalogCollectionRequest) (*CatalogCollection, error) {
+	var out CatalogCollection
+	err := s.client.do(ctx, "PUT", s.sessionBase(sessionID)+"/catalog/collections/"+pathEscape(collectionID), nil, body, &out)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *CatalogService) DeleteCollection(ctx context.Context, sessionID, collectionID string) error {
+	return s.client.do(ctx, "DELETE", s.sessionBase(sessionID)+"/catalog/collections/"+pathEscape(collectionID), nil, nil, nil)
+}
+
 // Products returns paginated catalog products. Baileys only; whatsapp-web.js answers 501.
 func (s *CatalogService) Products(ctx context.Context, sessionID string, query *CatalogProductsQuery) (*PaginatedProducts, error) {
 	var out PaginatedProducts

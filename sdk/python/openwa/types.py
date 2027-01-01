@@ -1710,6 +1710,10 @@ class CreateCatalogCollectionRequest(TypedDict):
     productIds: list[str]
 
 
+class RenameCatalogCollectionRequest(TypedDict):
+    name: str
+
+
 class UpdateCatalogProductRequest(TypedDict):
     name: str
     price: float
